@@ -29,10 +29,10 @@ The **leader** runs on your machine (via [Ollama](https://ollama.com)). You can 
 ## What you get
 
 - **Interactive CLI** — default session: chat with routing, or type `/team …` for full team planning + execution  
-- **One-shot tasks** — `ouragentteams start "…"` for non-interactive runs (scripts, CI, automation)  
+- **One-shot tasks** — `ouragentteams ask "…"` for non-interactive runs (scripts, CI, automation)
 - **Privacy helpers** — scan for common secrets before sending text to external providers  
 - **Model memory & reports** — learn which models pay off; optional savings hints  
-- **Optional tools** — file / search / shell helpers in the workflow; **RAG** over past task text when enabled
+- **Bounded tools** — read project files, inspect Git history, and create an explicitly authorized draft; **RAG** over past task text when enabled
 
 ---
 
@@ -79,6 +79,20 @@ ollama pull qwen2.5:7b    # example; pick one that fits your GPU/RAM
 
 After install, the `ouragentteams` command is on your `PATH` (same environment where you ran `pip install -e .`).
 
+### Start with one task
+
+```bash
+ouragentteams status
+ouragentteams config verify --infer
+ouragentteams ask "Read facts.txt and write a release draft" --workspace . --draft release.md
+```
+
+`ask` chooses a direct answer, clarification (exit 2), delegation, or a team plan.
+File delivery is checked against an actual write receipt. An existing draft is kept and a new `.v2` file is created.
+Use `chat` for multi-turn clarification. In chat, `/status`, `/workspace PATH`, `/draft FILE`, `/leader MODEL`,
+`/remember TEXT`, `/preferences`, `/confirm ID`, and `/forget ID` expose the current scope and controls.
+Use `sessions list` to find paused work and `resume ID --retry-failed` to retry failures while preserving successful steps.
+
 ### Step 1: Start interactive session
 
 ```bash
@@ -95,7 +109,7 @@ Equivalent command:
 ouragentteams chat
 ```
 
-### Step 2: Run one-shot tasks (non-interactive)
+### Step 2: Run explicit team tasks (non-interactive)
 
 ```bash
 ouragentteams start "Your task in natural language"
@@ -120,8 +134,8 @@ ouragentteams leader use qwen3.5:4b
 Quick switch via option-style command:
 
 ```bash
-ouragentteams leader switch --model qwen3.5:4b
 ouragentteams leader switch --model qwen3.5:4b --persist
+# Inside chat, use /leader qwen3.5:4b for an actual session-only switch.
 ```
 
 ### Step 4: Manage workers (CRUD-style)
@@ -141,7 +155,7 @@ ouragentteams config add-worker --model gemma4:e2b --local
 Add an API worker:
 
 ```bash
-ouragentteams config add-worker --model gpt-4o --api-key <key> --strengths "coding,analysis"
+ouragentteams config add-worker --model gpt-4o --key-env OPENAI_API_KEY --strengths "coding,analysis"
 ```
 
 Remove a worker:
@@ -150,7 +164,8 @@ Remove a worker:
 ouragentteams config remove-worker --model gpt-4o
 ```
 
-> Update worker config: remove then add again with new fields (there is no dedicated `update` command yet).
+> Update without removing a worker: `ouragentteams config update-worker gemma4:e2b --detect-revision --strengths writing`.
+> A changed deployment revision invalidates its old evidence; rerun evaluations before publishing its capability profile.
 
 Verify connectivity for leader + all workers:
 

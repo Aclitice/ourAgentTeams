@@ -49,7 +49,7 @@ def main() -> None:
                 return
             continue
         state = json.loads(state_path.read_text())["state"]
-        if state in ("delivered","partial_success","failed"):
+        if state in ("delivered","partial_success","failed","paused","timed_out"):
             return
         if check_leader_alive(timeout,sid):
             continue

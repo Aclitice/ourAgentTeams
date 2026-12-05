@@ -82,3 +82,34 @@ GitHub CI 在 PR、main 和 feature/evidence-driven-team 的推送上跑测试�
 真实交付记录可以通过 `eval replay HOLDOUT_RUN PROJECT --outcomes outcomes.jsonl` 输入。每行例如 `{"run":"RUN_ID","case_id":"CASE_ID","action":"delegate","worker":"MODEL","trace":"TRACE_ID","success":true}`。这是由用户独立观察和提供的记录，不自动验证 trace 内容。只纳入 run/case 有效且与本次动作、Worker 一致的记录；delivery.provided 是提供数，count 是匹配数，coverage=count/总题数，success 的分母是匹配数。没有匹配交付记录时 success=null，明确表示尚未测量。
 
 偏好使用独立 preferences 表，任务历史和 Worker 能力证据不作为偏好直接生效。`profile remember "请用中文" --project my-project` 立即生效；`--global` 明确设置全局范围。任务中由 Leader 提取的候选仅保存为 proposed，关联源 session 和项目，使用 `profile show --raw` 审阅，再 `profile confirm ID` 生效、`profile forget ID` 撤销。撤销记录不删除且不能重新确认，用户可重新明确登记。旧 user_profile.json 的摘要和 dimensions 继续读取为全局兼容配置，不自动改写为新推断。
+
+
+## 稳定性迭代：控制、交付与恢复
+
+本地生成协议已升级为 `role-json-v2-no-thinking`。分类、规划、评审使用 Ollama schema 输出；控制类调用不消耗思考 token。候选生成同样固定 think=false，部署/Judge 版本也随协议升级，旧缓存与分数保留用于审计但不能套用到新协议。升级后已有快照的写入可能被暂停，需重新评测、校准和发布。
+
+`ouragentteams ask "任务" --workspace PATH --draft FILE --project NAME` 是统一的一次性入口：自动回答、澄清、委派或执行团队计划。完整交付退出 0，需要补充信息退出 2，失败/部分完成退出 1，取消退出 130。多轮澄清使用 chat。显式 draft 是任务交付约束，即使分类错误也必须核验实际文件、非空内容与本任务写入摘要，不能接受口头完成。已有文件自动保留并改用 `.v2`、`.v3` 新文件；提示会显示真实交付路径。文件任务直接展示磁盘文件内容，避免再生成一份与实际产物不一致的“整合稿”。
+
+每次模型调用（包括 Leader 的规划、评审、整合和偏好提取）使用 `monitor.timeout_threshold_s` 截止时间。Ctrl+C 保存 paused 快照，超时保存 timed_out。`sessions list` 包括未完成的快照；`sessions show ID` 查看步骤、结果和产物。`resume ID` 继续中断工作，已完成但未评审的结果只补评审；`resume ID --retry-failed` 保留已通过步骤并重试失败步骤，旧运行证据不覆盖。失败写入的重试使用新草稿版本；完整/部分结果直接 resume 时明确表示是在查看旧结果。
+
+交互内 `/status` 显示当前项目、配置、数据目录、模型、超时和授权；`/workspace PATH` 切工作区并清除旧草稿授权；`/draft FILE` 为下一次文件交付指定目标；`/leader MODEL` 验证并真正切换当前会话。独立 CLI 的 `leader switch` 必须明确 `--persist`，不再声称切换不存在的会话。`/remember 偏好` 或“记住：偏好”直接记录用户明确偏好，`/preferences`、`/confirm ID`、`/forget ID` 在同一入口审阅、确认和撤销。
+
+评测报告新增 independent_groups，按 `group`（缺失时使用 case_id）聚合成功率、下界及配对 bootstrap。calibration 的 agreement、false_pass、false_reject 按来源组平均；默认发布门槛是每个分区至少 10 个独立来源，而非 10 个同源变体。旧校准需重新计算。cases 继续表示题数，paired_groups 显示配对来源数。失败试验保留已生成文件、已完成模型/工具步骤、已知成本与错误原因；unknown cost 仍不会冒充零成本。
+
+命名评测流程：
+
+```bash
+ouragentteams eval wizard release-check --file examples/evals/repository.jsonl --author qwen3.5:4b --workers qwen3.5:4b,gemma4:e2b --judge qwen3.5:4b
+# 打开输出目录中的 rubric-N.json，审阅/修改后明确批准运行：
+ouragentteams eval wizard release-check --run
+# 查看 labels-N-review.jsonl，填写 labels-N.json 的 passed 为人工 true/false：
+ouragentteams eval wizard release-check --publish my-project --operation writing
+```
+
+向导保留实验名称、细则文件、运行 ID 和人工标签，再次 --run 复用已有试验、补齐缺项。候选版本变化会生成新实验运行，并保留上一版本人工标签副本。发布逐操作执行，仍走默认门槛；小样例不足时应得到明确拒绝，不自动降低质量标准。
+
+真实本机验收脚本：`python scripts/acceptance_local.py --output /tmp/ouragentteams-acceptance-new`。使用独立 HOME 和工作区、强制 LOCAL_ONLY，不发布能力记录；执行问候、多轮澄清、文件交付、Leader 自动规划的依赖任务、生成后主动中断/恢复及草稿修改，保存 report.json、SQLite 证据和实际文件。该脚本验证执行链路，不替代正式的校准和留出集能力评估。
+
+项目（含通用 * 范围）已有任意发布记录后，新操作或角色别名同样需要自己的合格写入证据。`editor` 不继承 `changelog` 的评分，也不能利用尚无同名快照重新开启首次运行权限。只有没有生效发布记录的范围才允许显式授权的首次写入。
+
+读取型角色在有工作区授权时必须留下实际 read_file/git_log 记录，口头说无法读取不能算完成。工具参数使用与权限一致的 JSON schema；非 Git 工作区不暴露 git_log。分类和计划的 operation 仅可从配置注册的操作名选择，禁止将工具名拼成新的操作来执行。

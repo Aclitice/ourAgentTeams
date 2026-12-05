@@ -102,10 +102,13 @@ async def _progress_callback(event: str, data: dict[str, Any]) -> None:
     elif event == "assignment":
         assignments = data.get("assignments", [])
         tree_data = [
-            {"id": a["id"], "title": a.get("title", a["id"]), "model": a.get("model", "?"), "status": "pending"}
+            {"id": a["id"], "title": a.get("title", a["id"]), "model": a.get("model", "?"), "status": "pending", "importance": a.get("importance", "?")}
             for a in assignments
         ]
         console.print(subtask_tree(tree_data))
+
+    elif event == "stage":
+        console.print(f"阶段：{data['stage']} · {data.get('subtask_id', '')}", markup=False)
 
     elif event == "routing_notice":
         console.print(data["notice"], style="yellow", markup=False)
@@ -186,6 +189,10 @@ def start(
     if budget is not None:
         orch.cost_tracker.budget_usd = budget
 
+    from src.cli.context import prepare_draft
+    if orch.draft:
+        orch.draft = prepare_draft(orch.workspace, orch.draft)
+    console.print(f"项目：{orch.run_project} · 工作区：{orch.workspace or '未授权'} · 草稿：{orch.draft or '未指定'}", markup=False)
     orch.set_progress_callback(_progress_callback)
     if start_watchdog:
         subprocess.Popen(
@@ -196,18 +203,24 @@ def start(
 
     try:
         result = _run(orch.run(task))
+    except KeyboardInterrupt:
+        console.print(f"已暂停。继续：ouragentteams resume {orch.session_id}")
+        raise typer.Exit(130)
     except Exception as exc:
-        console.print(f"\n[red bold]Error:[/red bold] {exc}")
+        console.print(f"任务未完成：{exc}\n重试：ouragentteams resume {orch.session_id} --retry-failed", style="red", markup=False)
         raise typer.Exit(1)
 
     console.print("\n[bold]═══ Final Output ═══[/bold]\n")
     console.print(result.final_output)
     console.print(f"\n[dim]Average quality: {result.total_quality_avg:.1f}/10[/dim]")
+    if orch.state.value != "delivered":
+        raise typer.Exit(1)
 
 
 @app.command("resume")
 def resume(
     session_id: str = typer.Argument("latest", help="Session id or 'latest'"),
+    retry_failed: bool = typer.Option(False, "--retry-failed", help="Retry failed steps, preserving successful steps"),
 ):
     """Resume a previous session from snapshot."""
     cfg = load_config()
@@ -228,9 +241,20 @@ def resume(
 
     console.print(header_panel(sid, cfg.leader.model, "resuming"))
     orch.set_progress_callback(_progress_callback)
-    result = _run(orch.resume())
+    if orch.state.value in {"delivered", "partial_success"} and not retry_failed:
+        console.print("显示已保存的结果；如需重试未完成步骤，添加 --retry-failed。")
+    try:
+        result = _run(orch.resume(retry_failed=retry_failed))
+    except KeyboardInterrupt:
+        console.print(f"已暂停；可继续 resume {sid}")
+        raise typer.Exit(130)
+    except Exception as exc:
+        console.print(str(exc), style="red", markup=False)
+        raise typer.Exit(1)
     console.print("\n[bold]═══ Final Output ═══[/bold]\n")
     console.print(result.final_output)
+    if orch.state.value != "delivered":
+        raise typer.Exit(1)
 
 
 @sessions_app.command("list")
@@ -238,16 +262,23 @@ def sessions_list(
     limit: int = typer.Option(20, "--limit", "-n", help="Max sessions to display"),
 ):
     """List latest saved sessions."""
-    rows = list_tasks(limit=limit)
-    if not rows:
-        console.print("[dim]No sessions found.[/dim]")
-        return
-    console.print("[bold]Recent sessions:[/bold]")
-    for t in rows:
-        completed = t.completed_at.strftime("%Y-%m-%d %H:%M:%S") if t.completed_at else "-"
-        console.print(
-            f"  - [cyan]{t.id}[/cyan] status={t.status} cost=${t.total_cost_usd:.4f} completed={completed}"
-        )
+    from src.leader.orchestrator import SessionSnapshot
+    paths = sorted((DATA_DIR / "sessions").glob("*/state.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not paths:
+        console.print("没有已保存会话。")
+    for path in paths[:max(1, limit)]:
+        snap = SessionSnapshot.load(path.parent.name)
+        done = sum(s["status"] == "completed" for s in snap.subtasks)
+        console.print(f"{snap.session_id} · {snap.state} · {done}/{len(snap.subtasks)} 步完成 · {snap.project or '旧会话'}", markup=False)
+
+
+@sessions_app.command("show")
+def session_show(session_id: str):
+    from src.leader.orchestrator import SessionSnapshot
+    snap = SessionSnapshot.load(session_id)
+    if not snap:
+        raise typer.BadParameter("Unknown session")
+    console.print_json(data=snap.__dict__)
 
 
 @app.command("schedule")
@@ -325,7 +356,9 @@ def leader_switch(
     model: str = typer.Option(..., "--model", "-m", help="New leader model"),
     persist: bool = typer.Option(False, "--persist", help="Write to config.yaml"),
 ):
-    """Hot-switch Leader model (for use during a session)."""
+    """Persist a Leader change; use /leader MODEL inside a live chat."""
+    if not persist:
+        raise typer.BadParameter("会话内切换请用 /leader MODEL；修改后续启动配置请添加 --persist。")
     cfg = load_config()
     old = cfg.leader.model
     cfg.leader.model = model
@@ -518,6 +551,92 @@ def report_default(
         suggestions = get_savings_suggestions(profiles)
         console.print()
         console.print(savings_panel(suggestions))
+
+
+
+@app.command("status")
+def current_status():
+    """Show the effective project, paths, model and file permissions."""
+    from src.cli.context import show_context
+    show_context(load_config())
+
+
+@app.command("ask")
+def ask(task: str, workspace: Optional[str] = None, draft: Optional[str] = None,
+        project: Optional[str] = None):
+    """One task entry: answer, clarify, delegate, or execute a dependent team plan."""
+    from pathlib import Path
+    from src.cli.interactive import _handle_single
+    from src.cli.context import show_context
+    keys = ("OURAGENTTEAMS_WORKSPACE", "OURAGENTTEAMS_DRAFT", "OURAGENTTEAMS_PROJECT")
+    saved = {key: os.environ.get(key) for key in keys}
+    try:
+        if workspace:
+            os.environ[keys[0]] = str(Path(workspace).resolve(strict=True))
+        if draft:
+            if not os.environ.get(keys[0]):
+                raise typer.BadParameter("--draft requires --workspace")
+            os.environ[keys[1]] = draft
+        if project:
+            os.environ[keys[2]] = project
+        cfg = load_config()
+        show_context(cfg)
+        leader = OllamaWorker(cfg.leader.model, base_url=cfg.leader.ollama_base_url, timeout=cfg.monitor.timeout_threshold_s)
+        result = _handle_single(task, [], cfg, leader, _run, review_plan=False)
+        if not result or result.get("action") == "blocked" or result.get("state") == "partial_success":
+            raise typer.Exit(1)
+        if result.get("action") == "clarify":
+            console.print("请补充以上信息后重新提交；需要多轮对话时使用 chat。")
+            raise typer.Exit(2)
+    except KeyboardInterrupt:
+        console.print("任务已取消；如已开始 Team 执行，可用 sessions list 查看恢复点。")
+        raise typer.Exit(130)
+    except typer.Exit:
+        raise
+    except Exception as exc:
+        console.print(f"任务未完成：{exc}", style="red", markup=False)
+        raise typer.Exit(1)
+    finally:
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+@config_app.command("update-worker")
+def update_worker(model: str, revision: Optional[str] = None, strengths: Optional[str] = None,
+                  roles: Optional[str] = None, max_context: Optional[int] = None,
+                  price_input: Optional[float] = None, price_output: Optional[float] = None,
+                  detect_revision: bool = typer.Option(False, "--detect-revision")):
+    """Update a registered deployment; optionally discover its Ollama model digest."""
+    cfg = load_config()
+    worker = next((w for w in cfg.all_workers if w.model == model), None)
+    if not worker:
+        raise typer.BadParameter("Unknown worker")
+    if detect_revision:
+        if worker not in cfg.workers_local or revision:
+            raise typer.BadParameter("--detect-revision requires a local worker and no --revision")
+        client = OllamaWorker(model, base_url=cfg.leader.ollama_base_url)
+        tags = _run(client._request("GET", "api/tags"))
+        revision = next((m.get("digest") for m in tags.get("models", []) if model in {m.get("name"), m.get("model")}), None)
+        if not revision:
+            raise typer.BadParameter("No installed model digest found")
+    before = worker.version_id
+    for name, value in {"revision": revision, "max_context": max_context,
+                        "price_input": price_input, "price_output": price_output}.items():
+        if value is not None:
+            if name == "max_context" and value < 1 or name.startswith("price_") and value < 0:
+                raise typer.BadParameter("Invalid context or price")
+            setattr(worker, name, value)
+    if strengths is not None:
+        worker.strengths = [v.strip() for v in strengths.split(",") if v.strip()]
+    if roles is not None:
+        worker.roles = [v.strip() for v in roles.split(",") if v.strip()]
+    save_config(cfg)
+    console.print(f"已更新 {model} · {worker.version_id}", markup=False)
+    if before != worker.version_id:
+        console.print("部署版本已改变：旧能力证据不再适用，请重新评测。")
 
 
 # ── Entry ────────────────────────────────────────────────

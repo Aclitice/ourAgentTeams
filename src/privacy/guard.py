@@ -67,6 +67,8 @@ class PrivacyGuard:
 
     def _load_custom_rules(self) -> None:
         rules_path = CONFIG_DIR / "privacy_rules.yaml"
+        if not rules_path.exists():
+            rules_path = Path(__file__).resolve().parents[1] / "defaults" / "privacy_rules.yaml"
         if rules_path.exists():
             with open(rules_path, "r", encoding="utf-8") as f:
                 data = yaml.safe_load(f) or {}

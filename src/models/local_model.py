@@ -16,9 +16,10 @@ from .base import BaseModelWorker, ModelResponse
 class OllamaWorker(BaseModelWorker):
     """Ollama HTTP client for local LLM inference."""
 
-    def __init__(self, model: str, *, base_url: str = "http://localhost:11434", **kwargs: Any):
+    def __init__(self, model: str, *, base_url: str = "http://localhost:11434", timeout: float = 120, **kwargs: Any):
         super().__init__(model, **kwargs)
         self._base_url = base_url
+        self.timeout = timeout
         host = urlsplit(base_url).hostname or ""
         try:
             self._loopback = ipaddress.ip_address(host).is_loopback
@@ -30,7 +31,7 @@ class OllamaWorker(BaseModelWorker):
         async with httpx.AsyncClient(
             base_url=self._base_url, trust_env=not self._loopback,
             headers={"Authorization": f"Bearer {key}"} if key else {},
-            follow_redirects=True, timeout=httpx.Timeout(None, connect=10),
+            follow_redirects=True, timeout=httpx.Timeout(self.timeout, connect=min(10, self.timeout)),
         ) as client:
             response = await client.request(method, path, **kwargs)
             response.raise_for_status()
@@ -42,12 +43,14 @@ class OllamaWorker(BaseModelWorker):
         *,
         temperature: float = 0.7,
         max_tokens: int = 4096,
+        response_format=None,
     ) -> ModelResponse:
         t0 = time.perf_counter()
-        resp_dict = await self._request("POST", "api/chat", json={
-            "model": self.model, "messages": messages, "stream": False,
+        resp_dict = await asyncio.wait_for(self._request("POST", "api/chat", json={
+            "model": self.model, "messages": messages, "stream": False, "think": False,
             "options": {"temperature": temperature, "num_predict": max_tokens},
-        })
+            **({"format": response_format} if response_format else {}),
+        }), self.timeout)
         elapsed = time.perf_counter() - t0
 
         prompt_tokens = resp_dict.get("prompt_eval_count", 0) or 0
@@ -64,6 +67,9 @@ class OllamaWorker(BaseModelWorker):
             elapsed_s=round(elapsed, 2),
             raw={"_cost_usd": 0.0, **resp_dict},
         )
+
+    async def chat_json(self, messages, *, schema=None, **kwargs):
+        return await self.chat(messages, response_format=schema or "json", **kwargs)
 
     async def diagnose(self, *, infer=False, timeout=60):
         stage = "discovery"

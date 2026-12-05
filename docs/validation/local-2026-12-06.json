@@ -1,0 +1,416 @@
+{
+  "offline_tests_passed": 103,
+  "runtime": {
+    "checks": [
+      {
+        "name": "greeting",
+        "seconds": 12.3,
+        "result": {
+          "action": "chat",
+          "worker": "qwen3.5:4b",
+          "output": "我可以根据您提供的材料准确陈述事实并编写可运行的代码，但不会添加未经证实的信息、版本号或原因。",
+          "artifact": null,
+          "trace": "8f6d48781bf849cabe3d76e50922392a"
+        }
+      },
+      {
+        "name": "clarify",
+        "seconds": 6.0,
+        "result": {
+          "action": "clarify",
+          "question": "这封邮件是写给谁的？目的是什么（例如请假、汇报工作等）？需要包含哪些具体内容？",
+          "valid": true
+        }
+      },
+      {
+        "name": "clarification_followup",
+        "seconds": 26.4,
+        "result": {
+          "action": "delegate",
+          "worker": "gemma4:e2b",
+          "output": "好的，请看以下邮件草稿：\n\n**主题：** 周五下午三点项目进度会议通知\n\n**正文：**\n\n大家好，请大家注意，我们定于本周五下午三点召开项目进度会议。请大家提前做好准备。",
+          "artifact": null,
+          "trace": "092765846401470ca5e25ac01ade0217"
+        }
+      },
+      {
+        "name": "single_artifact",
+        "seconds": 182.9,
+        "result": {
+          "action": "team",
+          "output": "# Changelog\n\n## [Unreleased]\n\n### Fixed\n* abc123: 修复了预算重复预留的问题。\n\n### Added\n* def456: 新增了项目偏好隔离功能。\n\n已核验文件：/private/tmp/oat-acceptance-final-7/changes.md",
+          "session": "sess_20261206_000349_5337ac",
+          "state": "delivered",
+          "artifact": {
+            "path": "/private/tmp/oat-acceptance-final-7/changes.md",
+            "digest": "05137020a862e7120cf3fefc",
+            "bytes": 147
+          }
+        }
+      },
+      {
+        "name": "team_interrupt_resume",
+        "seconds": 50.6,
+        "result": {
+          "session": "sess_20261206_000542_8077a0",
+          "state": "delivered",
+          "plan": [
+            {
+              "id": "sub_1",
+              "title": "读取事实文件并提取提交信息",
+              "description": "调用 research 工具，通过 read_file 操作读取 facts.txt 文件，从中准确提取两个提交号及其对应的事实描述。严禁引入材料之外的任何信息。",
+              "importance": 9,
+              "required_skills": [
+                "reading"
+              ],
+              "depends_on": [],
+              "estimated_tokens": 1500,
+              "assigned_model": "qwen3.5:4b",
+              "status": "completed",
+              "result": "提交号 abc123：修复预算重复预留。  \n提交号 def456：新增项目偏好隔离。",
+              "operation": "research"
+            },
+            {
+              "id": "sub_2",
+              "title": "生成并发布说明至 release.md",
+              "description": "基于 sub_1 提取的提交号和事实，使用 changelog 操作撰写两条简洁中文发布说明，并实际写入文件 release.md。内容必须严格源自第一步的结果。",
+              "importance": 8,
+              "required_skills": [
+                "writing"
+              ],
+              "depends_on": [
+                "sub_1"
+              ],
+              "estimated_tokens": 2000,
+              "assigned_model": "qwen3.5:4b",
+              "status": "completed",
+              "result": "已根据上游数据完成发布说明的撰写并保存至 `release.md`。内容包含两条基于提交号的事实陈述，格式简洁清晰。任务结束。",
+              "operation": "changelog"
+            }
+          ],
+          "attempts": [
+            {
+              "attempt": "f154ae7ecfee4a8f85f4830289cc97a2",
+              "cost": 0.0,
+              "model": "qwen3.5:4b",
+              "operation": "research",
+              "status": "completed",
+              "subtask": "sub_1"
+            },
+            {
+              "attempt": "e378ba0128874339a7a98e5ae9f549b9",
+              "cost": 0.0,
+              "model": "qwen3.5:4b",
+              "operation": "changelog",
+              "status": "completed",
+              "subtask": "sub_2"
+            }
+          ],
+          "output": "## Changelog\n- 修复预算重复预留 (abc123)\n- 新增项目偏好隔离 (def456)\n\n已核验文件：/private/tmp/oat-acceptance-final-7/release.md",
+          "artifact": "## Changelog\n- 修复预算重复预留 (abc123)\n- 新增项目偏好隔离 (def456)"
+        }
+      },
+      {
+        "name": "draft_revision",
+        "seconds": 64.0,
+        "result": {
+          "action": "team",
+          "output": "# Release Notes v2\n\n- [abc123] 修复预算重复预留；\n- [def456] 新增项目偏好隔离。\n\n已核验文件：/private/tmp/oat-acceptance-final-7/release.v2.md",
+          "session": "sess_20261206_000659_104345",
+          "state": "delivered",
+          "artifact": {
+            "path": "/private/tmp/oat-acceptance-final-7/release.v2.md",
+            "digest": "710d1326457ca59ecbaba515",
+            "bytes": 97
+          }
+        }
+      }
+    ],
+    "state_home": "/private/tmp/oat-acceptance-final-7/state",
+    "passed": true
+  },
+  "evaluation": {
+    "reports": {
+      "dev": {
+        "run": "62b2987751400cafea921324",
+        "operation": "writing",
+        "split": "dev",
+        "missing": [],
+        "workers": {
+          "qwen3.5:4b": {
+            "dimensions": {
+              "commit_preservation": 1.0,
+              "factual_accuracy": 1.0,
+              "language_format": 1.0
+            },
+            "errors": {},
+            "coverage": 1.0,
+            "cases": 1,
+            "independent_groups": 1,
+            "trials": 1,
+            "success": 1,
+            "lower": 0.20654329147389294,
+            "first_pass": 1,
+            "consistent": 1.0,
+            "score": 1.0,
+            "failures": 0,
+            "unknown_costs": 0,
+            "cost": 0.0,
+            "cost_per_success": 0.0,
+            "p50": 8.17054470803123,
+            "p95": 8.17054470803123,
+            "ci": [
+              1,
+              1
+            ]
+          },
+          "gemma4:e2b": {
+            "dimensions": {
+              "commit_preservation": 1.0,
+              "factual_accuracy": 1.0,
+              "language_format": 1.0
+            },
+            "errors": {},
+            "coverage": 1.0,
+            "cases": 1,
+            "independent_groups": 1,
+            "trials": 1,
+            "success": 1,
+            "lower": 0.20654329147389294,
+            "first_pass": 1,
+            "consistent": 1.0,
+            "score": 1.0,
+            "failures": 0,
+            "unknown_costs": 0,
+            "cost": 0.0,
+            "cost_per_success": 0.0,
+            "p50": 18.179232624941505,
+            "p95": 18.179232624941505,
+            "ci": [
+              1,
+              1
+            ]
+          }
+        },
+        "pairs": [
+          {
+            "a": "qwen3.5:4b",
+            "b": "gemma4:e2b",
+            "paired_groups": 1,
+            "paired_cases": 1,
+            "delta": 0,
+            "ci": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "calibration": {
+        "run": "6451cbd483347020ad5ed4c0",
+        "operation": "writing",
+        "split": "calibration",
+        "missing": [],
+        "workers": {
+          "qwen3.5:4b": {
+            "dimensions": {
+              "commit_preservation": 1.0,
+              "factual_accuracy": 1.0,
+              "language_format": 1.0
+            },
+            "errors": {},
+            "coverage": 1.0,
+            "cases": 1,
+            "independent_groups": 1,
+            "trials": 1,
+            "success": 1,
+            "lower": 0.20654329147389294,
+            "first_pass": 1,
+            "consistent": 1.0,
+            "score": 1.0,
+            "failures": 0,
+            "unknown_costs": 0,
+            "cost": 0.0,
+            "cost_per_success": 0.0,
+            "p50": 18.104816833045334,
+            "p95": 18.104816833045334,
+            "ci": [
+              1,
+              1
+            ]
+          },
+          "gemma4:e2b": {
+            "dimensions": {
+              "commit_preservation": 1.0,
+              "factual_accuracy": 1.0,
+              "language_format": 1.0
+            },
+            "errors": {},
+            "coverage": 1.0,
+            "cases": 1,
+            "independent_groups": 1,
+            "trials": 1,
+            "success": 1,
+            "lower": 0.20654329147389294,
+            "first_pass": 1,
+            "consistent": 1.0,
+            "score": 1.0,
+            "failures": 0,
+            "unknown_costs": 0,
+            "cost": 0.0,
+            "cost_per_success": 0.0,
+            "p50": 20.41073237499222,
+            "p95": 20.41073237499222,
+            "ci": [
+              1,
+              1
+            ]
+          }
+        },
+        "pairs": [
+          {
+            "a": "qwen3.5:4b",
+            "b": "gemma4:e2b",
+            "paired_groups": 1,
+            "paired_cases": 1,
+            "delta": 0,
+            "ci": [
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "holdout": {
+        "run": "68bd92a067bc8385a3edd084",
+        "operation": "writing",
+        "split": "holdout",
+        "missing": [],
+        "workers": {
+          "qwen3.5:4b": {
+            "dimensions": {
+              "commit_preservation": 1.0,
+              "factual_accuracy": 1.0,
+              "language_format": 1.0
+            },
+            "errors": {},
+            "coverage": 1.0,
+            "cases": 1,
+            "independent_groups": 1,
+            "trials": 1,
+            "success": 1,
+            "lower": 0.20654329147389294,
+            "first_pass": 1,
+            "consistent": 1.0,
+            "score": 1.0,
+            "failures": 0,
+            "unknown_costs": 0,
+            "cost": 0.0,
+            "cost_per_success": 0.0,
+            "p50": 3.0146247919183224,
+            "p95": 3.0146247919183224,
+            "ci": [
+              1,
+              1
+            ]
+          },
+          "gemma4:e2b": {
+            "dimensions": {
+              "commit_preservation": 1.0,
+              "factual_accuracy": 1.0,
+              "language_format": 1.0
+            },
+            "errors": {},
+            "coverage": 1.0,
+            "cases": 1,
+            "independent_groups": 1,
+            "trials": 1,
+            "success": 1,
+            "lower": 0.20654329147389294,
+            "first_pass": 1,
+            "consistent": 1.0,
+            "score": 1.0,
+            "failures": 0,
+            "unknown_costs": 0,
+            "cost": 0.0,
+            "cost_per_success": 0.0,
+            "p50": 19.841878750012256,
+            "p95": 19.841878750012256,
+            "ci": [
+              1,
+              1
+            ]
+          }
+        },
+        "pairs": [
+          {
+            "a": "qwen3.5:4b",
+            "b": "gemma4:e2b",
+            "paired_groups": 1,
+            "paired_cases": 1,
+            "delta": 0,
+            "ci": [
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "human_labels_pending": true,
+    "published": false,
+    "rubric": {
+      "dimensions": [
+        {
+          "fail": "包含任何未提及的额外信息、解释性文字或非原始内容",
+          "id": "factual_accuracy",
+          "pass": "与当前输入事实语义一致，允许自然改写；不新增未知原因、效果或版本信息。",
+          "required": true,
+          "weight": 0.5
+        },
+        {
+          "fail": "使用非中文语言或超过一句的表达形式",
+          "id": "language_format",
+          "pass": "严格遵循单句结构且为简体中文",
+          "required": true,
+          "weight": 0.3
+        },
+        {
+          "fail": "遗漏当前题目给出的原始提交号，或改变其字符。不得用其他题目的提交号替代。",
+          "id": "commit_preservation",
+          "pass": "完整保留原始提交号，位置不限但必须存在",
+          "required": true,
+          "weight": 0.2
+        }
+      ],
+      "threshold": 0.65
+    }
+  },
+  "deployments": {
+    "ollama": {
+      "version": "0.32.6"
+    },
+    "models": [
+      {
+        "name": "gemma4:e2b",
+        "digest": "7fbdbf8f5e45a75bb122155ed546e765b4d9c53a1285f62fd9f506baa1c5a47e"
+      },
+      {
+        "name": "qwen3.5:4b",
+        "digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd"
+      }
+    ]
+  },
+  "files": {
+    "facts.txt": "abc123 修复预算重复预留。def456 新增项目偏好隔离。只允许引用这两条事实。",
+    "changes.md": "# Changelog\n\n## [Unreleased]\n\n### Fixed\n* abc123: 修复了预算重复预留的问题。\n\n### Added\n* def456: 新增了项目偏好隔离功能。",
+    "release.md": "## Changelog\n- 修复预算重复预留 (abc123)\n- 新增项目偏好隔离 (def456)",
+    "release.v2.md": "# Release Notes v2\n\n- [abc123] 修复预算重复预留；\n- [def456] 新增项目偏好隔离。"
+  },
+  "limitations": [
+    "Runtime acceptance checks execution, file identity, retained facts and original-file preservation; it does not certify all output formatting.",
+    "The final revision retained both facts but used a list instead of the requested single sentence.",
+    "One source per evaluation split is insufficient for publication. Human labels remain pending.",
+    "Local Docker daemon was unavailable."
+  ]
+}

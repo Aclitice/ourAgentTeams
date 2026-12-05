@@ -359,3 +359,18 @@ def suite(
     show(outcomes)
     if any(row["missing"] for row in outcomes):
         raise typer.Exit(2)
+
+
+@app.command("wizard")
+def evaluation_wizard(name: str, file: Optional[Path] = None,
+                      author_model: Optional[str] = typer.Option(None, "--author"),
+                      workers: Optional[str] = None, judge: Optional[str] = None,
+                      run: bool = typer.Option(False, "--run"),
+                      project: Optional[str] = typer.Option(None, "--publish"),
+                      operation: Optional[str] = None):
+    """Named experiment: prepare rubrics, approve/run, review labels, publish."""
+    from src.evals.workflow import wizard
+    try:
+        wizard(name, file, author_model, workers, judge, run, project, operation)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc

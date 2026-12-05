@@ -24,6 +24,8 @@ def interval(values):
 
 def report(db, run_id):
     run = required(db, "run", run_id)
+    sources = {c["case_id"]: c.get("group") or c["case_id"]
+               for c in required(db, "dataset", run["dataset"])}
     rows = defaultdict(list)
     missing = []
     for case, w, n in trials(run):
@@ -39,7 +41,10 @@ def report(db, run_id):
         cases = defaultdict(list)
         for case, _, _, grade in group:
             cases[case].append(grade["passed"])
-        rates[w] = {k: statistics.mean(v) for k, v in cases.items()}
+        groups = defaultdict(list)
+        for cid, values in cases.items():
+            groups[sources[cid]].append(statistics.mean(values))
+        rates[w] = {k: statistics.mean(v) for k, v in groups.items()}
         vals = list(rates[w].values())
         success = statistics.mean(vals)
         n = len(vals)
@@ -64,14 +69,15 @@ def report(db, run_id):
             dimensions={k: statistics.mean(v) for k, v in dimensions.items()},
             errors=dict(errors),
             coverage=len(group) / (len(run["cases"]) * run["repeats"]),
-            cases=n,
+            cases=len(cases),
+            independent_groups=n,
             trials=len(group),
             success=success,
             lower=max(0, lower),
             first_pass=statistics.mean([r[3]["passed"] for r in group if r[1] == 0])
             if any(r[1] == 0 for r in group)
             else None,
-            consistent=sum(all(v) for v in cases.values()) / n,
+            consistent=sum(all(v) for v in cases.values()) / len(cases),
             score=statistics.mean(r[3]["score"] for r in group),
             failures=sum(r[2]["status"] != "ok" for r in group),
             unknown_costs=len(group) - len(costs),
@@ -91,7 +97,8 @@ def report(db, run_id):
             dict(
                 a=a,
                 b=b,
-                paired_cases=len(common),
+                paired_groups=len(common),
+                paired_cases=len({r[0] for r in rows[a]} & {r[0] for r in rows[b]}),
                 delta=statistics.mean(delta) if delta else None,
                 ci=interval(delta),
             )
@@ -129,16 +136,23 @@ def calibrate(db, run_id, labels):
         comparisons.append((label["passed"], grade["passed"]))
     if {a for a, b in comparisons} != {True, False}:
         raise ValueError("Calibration needs human positive and negative labels")
+    sources = {c["case_id"]: c.get("group") or c["case_id"]
+               for c in required(db, "dataset", run["dataset"])}
+    grouped = defaultdict(list)
+    for label, comparison in zip(labels, comparisons):
+        grouped[sources[label["case_id"]]].append(comparison)
     result = dict(
+        statistics_version="source-groups-v1",
         run=run_id,
         labels=fingerprint(labels),
         n=len(labels),
-        independent_cases=len({row["case_id"] for row in labels}),
-        agreement=statistics.mean(a == b for a, b in comparisons),
-        false_pass=sum(not a and b for a, b in comparisons)
-        / sum(not a for a, b in comparisons),
-        false_reject=sum(a and not b for a, b in comparisons)
-        / sum(a for a, b in comparisons),
+        independent_cases=len(grouped),
+        independent_groups=len(grouped),
+        agreement=statistics.mean(statistics.mean(a == b for a, b in group) for group in grouped.values()),
+        false_pass=statistics.mean(statistics.mean(b for a, b in group if not a)
+                                   for group in grouped.values() if any(not a for a, b in group)),
+        false_reject=statistics.mean(statistics.mean(not b for a, b in group if a)
+                                     for group in grouped.values() if any(a for a, b in group)),
     )
     result["human_labels"] = labels
     return db.save("calibration", result)
@@ -177,7 +191,8 @@ def publish(
     ):
         raise ValueError("Calibration and holdout must match the candidate experiment")
     if (
-        cal.get("independent_cases",0) < min_cases
+        cal.get("statistics_version") != "source-groups-v1"
+        or cal.get("independent_groups", 0) < min_cases
         or cal["agreement"] < min_agreement
         or cal["false_pass"] > 0.2
     ):
@@ -186,7 +201,7 @@ def publish(
     if dev["missing"] or test["missing"]:
         raise ValueError("Complete every trial and valid judgment before publishing")
     if any(
-        m["cases"] < min_cases
+        m["independent_groups"] < min_cases
         for results in [dev, test]
         for m in results["workers"].values()
     ):
@@ -260,6 +275,7 @@ def publish(
         "snapshot",
         dict(
             project=project,
+            statistics_version="source-groups-v1",
             operation=run["operation"],
             run=run_id,
             holdout=holdout,

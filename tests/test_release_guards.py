@@ -337,7 +337,8 @@ def test_replay_unlabeled_and_invalid_intent_never_claims_accuracy(isolated, mon
     result = isolated.get('replay', asyncio.run(analysis.replay(isolated, cfg, new_id, 'project-a')))['summary']
     for metric in ('action', 'clarification', 'worker'):
         assert result[metric] == {'count': 0, 'coverage': 0, 'accuracy': None}
-    assert result['intent_accuracy'] == 0 and result['policy']['success'] == 0
+    assert result['intent_accuracy'] == 0 and result['policy']['success'] is None
+    assert result['policy']['coverage'] == 0
 
 
 def test_published_snapshot_keeps_failed_holdout_evidence(isolated):

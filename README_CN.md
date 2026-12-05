@@ -28,7 +28,7 @@ My blog : [https://aclitice.com](https://aclitice.com)
 
 ## 你会得到什么
 
-- **交互式终端** — 默认进入会话（Single / Team 模式）；也支持**一句话任务**的 `start`  
+- **交互式终端** — 默认进入会话（Single / Team 模式）；也支持**一句话任务**的 `ask`
 - **隐私辅助** — 外发前可扫描常见敏感信息  
 - **模型记忆与报告** — 子任务质量与成本，便于判断哪些云模型还值得用  
 - **工具与 RAG** — 工作流里可接本地工具与**历史任务检索**（按环境开启）
@@ -69,7 +69,8 @@ pip install -e .
 拉取 Ollama 能跑的模型（与 `config/config.yaml` 中 leader 配置一致或修改配置）：
 
 ```bash
-ollama pull qwen2.5:7b    # 示例，按自己显存/内存选
+ollama pull qwen3.5:4b
+ollama pull gemma4:e2b
 ```
 
 ---
@@ -78,7 +79,18 @@ ollama pull qwen2.5:7b    # 示例，按自己显存/内存选
 
 安装 `ouragentteams` 命令后（在安装了 `pip install -e .` 的同一 Python 环境）：
 
-### 第 1 步：启动交互会话（推荐）
+### 第 1 步：检查环境并提交任务
+
+```bash
+export OURAGENTTEAMS_LOCAL_ONLY=1
+ouragentteams status
+ouragentteams config verify --infer
+ouragentteams ask "读取 facts.txt，生成中文更新说明" --workspace . --draft release.md
+```
+
+`ask` 自动判断回答、澄清、委派或团队执行；多轮澄清使用 `chat`。文件交付展示磁盘实物，已有文件保留并生成 `.v2` 新版本。会话内用 `/workspace PATH`、`/draft FILE` 指定下一次交付，`/status` 检查当前范围。
+
+### 第 2 步：启动交互会话
 
 ```bash
 ouragentteams
@@ -94,7 +106,7 @@ ouragentteams
 ouragentteams chat
 ```
 
-### 第 2 步：非交互执行（一次性任务）
+### 第 3 步：明确执行团队任务
 
 ```bash
 ouragentteams start "用自然语言描述你的任务"
@@ -116,14 +128,13 @@ ouragentteams leader list
 ouragentteams leader use qwen3.5:4b
 ```
 
-`switch` 方式（可选持久化）：
+`switch` 方式（必须明确持久化；会话内使用 `/leader MODEL`）：
 
 ```bash
-ouragentteams leader switch --model qwen3.5:4b
 ouragentteams leader switch --model qwen3.5:4b --persist
 ```
 
-### 第 4 步：管理 Worker（增删查，改=删后重加）
+### 第 4 步：管理 Worker（增删改查）
 
 查看 worker 列表：
 
@@ -140,7 +151,7 @@ ouragentteams config add-worker --model gemma4:e2b --local
 添加云端 API worker：
 
 ```bash
-ouragentteams config add-worker --model gpt-4o --api-key <密钥> --strengths "coding,analysis"
+ouragentteams config add-worker --model gpt-4o --key-env OPENAI_API_KEY --strengths "coding,analysis"
 ```
 
 删除 worker：
@@ -149,7 +160,7 @@ ouragentteams config add-worker --model gpt-4o --api-key <密钥> --strengths "c
 ouragentteams config remove-worker --model gpt-4o
 ```
 
-> 当前没有单独 `update` 命令；需要修改时，先删再按新参数添加。
+修改已有部署：`ouragentteams config update-worker gemma4:e2b --detect-revision --strengths writing`。版本变化后旧分数不适用于新部署。
 
 连通性自检（Leader + 全部 workers）：
 

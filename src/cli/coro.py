@@ -20,4 +20,4 @@ def run_coro(coro: Awaitable[T]) -> T:
     if loop.is_running():
         with concurrent.futures.ThreadPoolExecutor() as pool:
             return pool.submit(asyncio.run, coro).result()
-    return loop.run_until_complete(coro)
+    return asyncio.run(coro)

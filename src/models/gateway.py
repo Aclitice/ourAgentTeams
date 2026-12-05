@@ -6,6 +6,7 @@ from src.cost.calculator import MODEL_PRICING
 from src.memory.evidence import Evidence, DispatchBlocked
 from src.models.api_model import APIModelWorker
 from src.models.local_model import OllamaWorker
+from src.models.bounded import BoundedWorker
 from src.privacy.guard import PrivacyGuard
 
 
@@ -96,8 +97,8 @@ def adapter(cfg, model, trace, pool="runtime", run_cap=None):
     for entry in cfg.all_workers:
         if entry.model == model:
             if entry in cfg.workers_api:
-                return CloudGateway(entry, cfg, trace, pool, run_cap)
-            return OllamaWorker(model=model, base_url=cfg.leader.ollama_base_url)
+                return BoundedWorker(CloudGateway(entry, cfg, trace, pool, run_cap), cfg.monitor.timeout_threshold_s)
+            return OllamaWorker(model=model, base_url=cfg.leader.ollama_base_url, timeout=cfg.monitor.timeout_threshold_s)
     if model == cfg.leader.model:
-        return OllamaWorker(model=model, base_url=cfg.leader.ollama_base_url)
+        return OllamaWorker(model=model, base_url=cfg.leader.ollama_base_url, timeout=cfg.monitor.timeout_threshold_s)
     raise ValueError(f"Unknown deployment: {model}")

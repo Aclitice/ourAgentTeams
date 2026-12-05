@@ -15,6 +15,7 @@ import re
 import subprocess
 import sys
 import uuid
+from pathlib import Path
 from typing import Any
 
 import typer
@@ -35,6 +36,9 @@ from src.models.gateway import adapter, project_scope
 from src.leader.roles import execute, tool_description
 import os
 from src.models.local_model import OllamaWorker
+from src.models.bounded import BoundedWorker
+from src.leader.delivery import verify_artifact
+from src.cli.context import show_context, prepare_draft
 
 # ── Constants ────────────────────────────────────────────────────────────────
 
@@ -93,21 +97,35 @@ def _handle_single(
     cfg: AppConfig,
     leader: OllamaWorker,
     _run,
-) -> None:
+    *, review_plan=True,
+) -> dict:
     """Process one user turn in Single mode: classify → route → answer."""
 
-    cr: ClassifyResult = run_coro(classify(leader, (_format_context(transcript)+"\n"+line).strip()))
+    leader = BoundedWorker(leader, cfg.monitor.timeout_threshold_s)
+    preference = re.match(r"^(?:/remember\s+|(?:请)?记住[：:\s]*)(.+)$", line.strip(), re.DOTALL)
+    if preference:
+        from src.memory.preferences import remember
+        key = remember(preference.group(1), project_scope(), source="chat:" + uuid.uuid4().hex)
+        _render_reply(f"已记住，仅对当前项目生效。偏好 ID：{key}（/forget ID 可撤销）")
+        return {"action": "remember", "id": key}
+    with console.status("Leader 正在判断任务…（Ctrl+C 可取消）"):
+        try:
+            cr = run_coro(classify(leader, (_format_context(transcript)+"\n\n【当前用户消息】\n"+line).strip()))
+        except Exception as exc:
+            console.print(f"任务识别未完成：{type(exc).__name__}。请重试。", style="red", markup=False)
+            return {"action": "blocked", "reason": type(exc).__name__}
+    if not cr.valid:
+        cr.question = "未能可靠识别任务，请补充具体目标、已有材料和期望交付物；本次没有执行。"
     action = dispatch_action(cr)
     if action == "clarify":
         cr.question = cr.question.strip() or "请补充完成这个任务所需的信息。"
         _render_reply(cr.question)
         transcript.extend([{"role":"user","content":line},{"role":"assistant","content":cr.question}])
         _cap_transcript(transcript)
-        return
+        return {"action": "clarify", "question": cr.question, "valid": cr.valid}
     if action == "team":
         from src.cli.main import _progress_callback
-        _handle_team(line,transcript,cfg,leader,_run,_progress_callback)
-        return
+        return _handle_team(line,transcript,cfg,leader,_run,_progress_callback, review_plan=review_plan)
 
     if cr.complexity == "complex":
         console.print(
@@ -124,7 +142,7 @@ def _handle_single(
         console.print(f"[yellow]{rr.hint}[/yellow]")
 
     if rr.blocked:
-        return
+        return {"action": "blocked", "reason": rr.hint}
     messages: list[dict[str, str]] = [{"role": "system", "content": SINGLE_SYSTEM}]
 
     preference_text = scoped_profile(project_scope()).get("natural_language_summary", "")
@@ -148,7 +166,14 @@ def _handle_single(
     if rr.is_fallback and os.environ.get("OURAGENTTEAMS_WORKER"):
         console.print("[yellow]指定 Worker 不满足当前任务约束[/yellow]")
         return
-    worker_to_use = chosen_worker or leader
+    receipts, steps = {}, []
+    workspace, draft = os.environ.get("OURAGENTTEAMS_WORKSPACE"), os.environ.get("OURAGENTTEAMS_DRAFT")
+    if draft:
+        draft = prepare_draft(workspace, draft)
+    def observed(name, digest):
+        if name == "write_draft":
+            receipts[draft] = digest
+    worker_to_use = BoundedWorker(chosen_worker or leader, cfg.monitor.timeout_threshold_s)
     model_label = worker_to_use.model
     with console.status(f"[bold green]{model_label} 思考中…", spinner="dots"):
         try:
@@ -157,17 +182,24 @@ def _handle_single(
                 from src.memory.evidence import Evidence
                 enforce_write_gate(Evidence(), project_scope(), cr.operation, rr.worker, trace)
             resp = run_coro(execute(worker_to_use,cr.operation,messages,
-                            workspace=os.environ.get("OURAGENTTEAMS_WORKSPACE"),
-                            draft=os.environ.get("OURAGENTTEAMS_DRAFT")))
+                            workspace=workspace, draft=draft, observe=observed, record=steps.append))
+            artifact = verify_artifact(workspace, draft, receipts)
         except Exception as exc:
-            if not chosen_worker or cr.needs_tools or writes_files(cr.operation) or os.environ.get("OURAGENTTEAMS_WORKER"):
-                console.print(f"[red]调用 {model_label} 失败: {exc}[/red]")
-                return
+            from src.memory.evidence import Evidence
+            Evidence().event("single_failed", trace, {"operation": cr.operation, "error": type(exc).__name__, "steps": steps})
+            if draft or not chosen_worker or cr.needs_tools or writes_files(cr.operation) or os.environ.get("OURAGENTTEAMS_WORKER"):
+                console.print(f"调用 {model_label} 未完成: {exc}", style="red", markup=False)
+                return {"action": "blocked", "reason": str(exc)}
             console.print("[yellow]纯文本降级：Worker 调用失败，改由 Leader 回答；交付质量尚未验证。[/yellow]")
             resp = run_coro(execute(leader,cr.operation,messages))
             model_label = leader.model
+            artifact = None
 
     text = (resp.content or "").strip()
+    if not text:
+        return {"action": "blocked", "reason": "模型返回空回复"}
+    if artifact:
+        text = Path(artifact["path"]).read_text(encoding="utf-8") + "\n\n已核验文件：" + artifact["path"]
 
     if chosen_worker:
         console.print(f"[dim]( 由 [cyan]{model_label}[/cyan] 回答 )[/dim]")
@@ -180,6 +212,7 @@ def _handle_single(
     transcript.append({"role": "user", "content": line})
     transcript.append({"role": "assistant", "content": text})
     _cap_transcript(transcript)
+    return {"action": action, "worker": model_label, "output": text, "artifact": artifact, "trace": trace}
 
 
 # ── Team mode handler ────────────────────────────────────────────────────────
@@ -191,7 +224,8 @@ def _handle_team(
     leader: OllamaWorker,
     _run,
     _progress_callback,
-) -> None:
+    *, review_plan=True,
+) -> dict:
     """Full Team mode: plan → confirm → execute."""
 
     if not initial_task:
@@ -213,6 +247,8 @@ def _handle_team(
         )
     )
 
+    if os.environ.get("OURAGENTTEAMS_DRAFT"):
+        os.environ["OURAGENTTEAMS_DRAFT"] = prepare_draft(os.environ.get("OURAGENTTEAMS_WORKSPACE"), os.environ["OURAGENTTEAMS_DRAFT"])
     profiles = load_models_profile()
     user_profile = scoped_profile(project_scope())
     rag_results = rag_query(initial_task, n_results=3)
@@ -231,13 +267,14 @@ def _handle_team(
             user_preferences=user_pref,
             rag_context=rag_context,
             tool_context=tools,
+            required_draft=os.environ.get("OURAGENTTEAMS_DRAFT"),
         ))
 
     console.print(f"\n[bold]Analysis:[/bold] {plan.analysis}")
     console.print(subtask_tree(_plan_to_tree_data(plan)))
 
     # ── Plan confirmation loop ──
-    while True:
+    while review_plan:
         console.print(
             "\n[dim]操作: 直接输入修改意见 | [bold]/edit[/bold] 结构化编辑 "
             "| [bold]/go[/bold] 确认执行 | [bold]/cancel[/bold] 取消[/dim]"
@@ -329,6 +366,7 @@ def _handle_team(
                 user_preferences=user_pref,
                 rag_context=rag_context,
                 tool_context=tools,
+            required_draft=os.environ.get("OURAGENTTEAMS_DRAFT"),
             ))
 
         console.print(f"\n[bold]Analysis:[/bold] {plan.analysis}")
@@ -352,8 +390,8 @@ def _handle_team(
     try:
         result = _run(orch.run(task_with_ctx, precomputed_plan=plan))
     except Exception as exc:
-        console.print(f"\n[red bold]执行失败:[/red bold] {exc}")
-        return
+        console.print(f"执行未完成：{exc}；可用 resume {orch.session_id} --retry-failed", style="red", markup=False)
+        return {"action": "blocked", "reason": str(exc), "session": orch.session_id}
 
     out = result.final_output.strip()
     console.print("\n[bold]── Leader 整合交付 ──[/bold]\n")
@@ -366,6 +404,9 @@ def _handle_team(
     transcript.append({"role": "user", "content": f"[Team 任务] {initial_task}"})
     transcript.append({"role": "assistant", "content": out})
     _cap_transcript(transcript)
+    artifact = verify_artifact(orch.workspace, orch.draft, orch.artifacts) if orch.state.value == "delivered" else None
+    return {"action": "team", "output": out, "session": orch.session_id,
+            "state": orch.state.value, "artifact": artifact}
 
 
 # ── Main REPL ────────────────────────────────────────────────────────────────
@@ -382,7 +423,7 @@ def run_interactive() -> None:
     from src.cli.main import _progress_callback, _run
 
     cfg = load_config()
-    leader = OllamaWorker(model=cfg.leader.model, base_url=cfg.leader.ollama_base_url)
+    leader = OllamaWorker(model=cfg.leader.model, base_url=cfg.leader.ollama_base_url, timeout=cfg.monitor.timeout_threshold_s)
 
     if not _run(leader.ping()):
         console.print(
@@ -392,6 +433,7 @@ def run_interactive() -> None:
         )
         raise typer.Exit(1)
 
+    show_context(cfg)
     transcript: list[dict[str, str]] = []
     workers_local = ", ".join(w.model for w in cfg.workers_local) or "无"
     workers_api = ", ".join(w.model for w in cfg.workers_api) or "无"
@@ -416,6 +458,56 @@ def run_interactive() -> None:
         if not line:
             continue
 
+        if line == "/status":
+            show_context(cfg)
+            continue
+        if line.startswith("/leader "):
+            model = line.partition(" ")[2].strip()
+            candidate = OllamaWorker(model, base_url=cfg.leader.ollama_base_url, timeout=cfg.monitor.timeout_threshold_s)
+            if _run(candidate.ping()):
+                cfg.leader.model, leader = model, candidate
+                console.print(f"当前会话 Leader 已切换为 {model}", markup=False)
+            else:
+                console.print("模型不可用，保留原 Leader。", style="red")
+            continue
+        if line.startswith("/workspace "):
+            from pathlib import Path
+            try:
+                os.environ["OURAGENTTEAMS_WORKSPACE"] = str(Path(line.partition(" ")[2]).resolve(strict=True))
+                os.environ.pop("OURAGENTTEAMS_DRAFT", None)
+                show_context(cfg)
+            except OSError as exc:
+                console.print(str(exc), style="red", markup=False)
+            continue
+        if line.startswith("/draft "):
+            try:
+                from src.leader.roles import confined
+                from pathlib import Path
+                workspace = os.environ.get("OURAGENTTEAMS_WORKSPACE")
+                if not workspace:
+                    raise ValueError("先用 /workspace PATH 指定工作区")
+                draft = line.partition(" ")[2].strip()
+                confined(Path(workspace), draft)
+                os.environ["OURAGENTTEAMS_DRAFT"] = draft
+                console.print(f"下一次文件交付：{draft}；已有文件将生成新版本。", markup=False)
+            except ValueError as exc:
+                console.print(str(exc), style="red", markup=False)
+            continue
+        if line == "/preferences":
+            from src.cli.main import profile_show
+            profile_show(raw=False, project=project_scope())
+            continue
+        if line.startswith(("/confirm ", "/forget ")):
+            from src.memory import preferences
+            command, _, key = line.partition(" ")
+            try:
+                if key not in {r["id"] for r in preferences.records(project_scope())}:
+                    raise ValueError("当前项目中不存在该偏好")
+                preferences.set_status(key, "active" if command == "/confirm" else "revoked")
+                console.print("偏好已更新。")
+            except ValueError as exc:
+                console.print(str(exc), style="red", markup=False)
+            continue
         # ── Global commands ──
         if line in ("/exit", "/quit", "exit", "quit"):
             console.print("[dim]再见。[/dim]")
@@ -438,6 +530,10 @@ def run_interactive() -> None:
                 "  [cyan]/go[/] — 确认执行\n"
                 "  [cyan]/cancel[/] — 取消回到 Single\n\n"
                 "[bold]通用命令[/bold]\n"
+                "  /status — 当前项目、配置、模型与文件授权\n"
+                "  /workspace PATH · /draft FILE — 工作区与下一次文件交付\n"
+                "  /leader MODEL — 切换当前会话 Leader\n"
+                "  /remember 偏好（或‘记住：偏好’）· /preferences · /confirm ID · /forget ID\n"
                 "  [cyan]/team[/] [任务] — 进入 Team 模式\n"
                 "  [cyan]/single[/] — 回到 Single 模式\n"
                 "  [cyan]/mode[/] — 查看当前模式\n"
@@ -462,14 +558,21 @@ def run_interactive() -> None:
         # ── /team trigger ──
         team_m = re.match(r"^/team\s*(.*)", line, re.DOTALL | re.IGNORECASE)
         if team_m:
-            _handle_team(
-                team_m.group(1).strip(),
-                transcript,
-                cfg,
-                leader,
-                _run,
-                _progress_callback,
-            )
+            try:
+                result = _handle_team(team_m.group(1).strip(), transcript, cfg, leader, _run, _progress_callback)
+                if result and result.get("state") == "delivered":
+                    os.environ.pop("OURAGENTTEAMS_DRAFT", None)
+            except KeyboardInterrupt:
+                console.print("任务已取消；如已开始执行，可用 sessions list 查看恢复点。")
+            except Exception as exc:
+                console.print(f"任务未完成：{exc}", style="red", markup=False)
             continue
 
-        _handle_single(line, transcript, cfg, leader, _run)
+        try:
+            result = _handle_single(line, transcript, cfg, leader, _run)
+            if result and (result.get("artifact") or result.get("state") == "delivered"):
+                os.environ.pop("OURAGENTTEAMS_DRAFT", None)
+        except KeyboardInterrupt:
+            console.print("本次任务已取消；Team 的恢复点已保存。")
+        except Exception as exc:
+            console.print(f"本次任务未完成：{exc}", style="red", markup=False)

@@ -104,7 +104,7 @@ class WorkerEntry:
 
     @property
     def version_id(self):
-        spec = [self.provider, self.model, self.revision, self.max_context, sorted(self.roles)]
+        spec = ["generation-v2-no-thinking", self.provider, self.model, self.revision, self.max_context, sorted(self.roles)]
         return hashlib.sha256(json.dumps(spec).encode()).hexdigest()[:20]
 
 

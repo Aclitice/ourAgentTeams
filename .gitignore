@@ -72,3 +72,6 @@ logs/
 # Evaluation artifacts, reservations and trial locks are private runtime data.
 data/evidence.sqlite3*
 data/*.lock
+
+# Named evaluation experiments contain private tasks, answers and human labels.
+data/experiments/

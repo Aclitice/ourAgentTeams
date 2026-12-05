@@ -68,7 +68,8 @@ async def select_user_preferences(
             task_description=task_description[:1600],
             profile_json=json.dumps(_profile_for_prompt(profile), ensure_ascii=False, indent=2),
         )
-        resp = await leader.chat(
+        from src.models.bounded import json_chat
+        resp = await json_chat(leader,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.1,
             max_tokens=500,

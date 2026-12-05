@@ -18,31 +18,17 @@ from src.models.base import BaseModelWorker
 
 # ── Classification prompt (kept short for fast inference) ────────────────────
 
-CLASSIFY_PROMPT = """\
-你是一个路由分类器，根据用户的输入判断其领域和所需能力。
-
-## 用户输入
-{user_input}
-
-## 输出格式（严格 JSON，不要附加任何其他文字）
-```json
-{{
-  "action": "<chat|clarify|delegate|team>",
-  "question": "缺少必要信息时的澄清问题",
-  "operation": "具体操作标签；仓库分析 git_summary，变更日志 changelog，普通写作 writing",
-  "category": "<reasoning|knowledge|coding|creative|general>",
-  "needs_tools": <true|false>,
-  "preferred_skill": "<math|backend|frontend|database|devops|writing|research|analysis|general>",
-  "complexity": "<simple|complex>"
-}}
-```
-分类说明:
-- category: reasoning=数理逻辑推理, knowledge=事实/百科/检索, coding=编程开发, creative=文案创意, general=闲聊/其他
-- needs_tools: 是否需要查阅资料/搜索/调用工具才能回答好
-- preferred_skill: 最匹配的细化能力标签
-- complexity: simple=单步可完成, complex=需要多步骤/多角色协作
-
-只输出 JSON。"""
+CLASSIFY_PROMPT = """你是一个路由分类器，只决定当前用户消息该如何处理，历史对话仅作上下文。
+action 必须为 chat、clarify、delegate、team 之一：
+- chat：问候、询问助手能力、简单知识问答，直接回答，不反问用户想做什么。
+- clarify：完成当前任务必需的信息确实缺失。question 写具体问题。历史中已回答的信息不得重复询问。
+先填写 missing_information：列出真正缺少的用户信息。定制邮件没有收件人、目的或内容时必须列出缺项并 clarify；不得委派给 Worker 再让它问同样的问题。信息已在历史或当前消息给出则不列为缺失；指定了可读取材料时，读取材料不是需要用户补充的信息。问候和简单问题不需要额外信息。
+- delegate：信息足够、单个 Worker 能完成的具体任务，包括用户补充完澄清问题后继续原任务。
+- team：需要多个有依赖关系的执行步骤。
+operation 使用具体操作标签，chat 用 general，普通写作用 writing，读取仓库事实用 git_summary，写文件用 changelog。
+category 为 reasoning、knowledge、coding、creative、general；preferred_skill 为能力标签。
+needs_tools 为布尔值；complexity 为 simple 或 complex；无需澄清时 question 为空字符串。
+不要回答任务本身，只输出分类 JSON。"""
 
 
 # ── Skill → category mapping (for matching workers) ─────────────────────────
@@ -89,11 +75,28 @@ def _extract_json(text: str) -> dict:
 
 async def classify(leader: BaseModelWorker, user_input: str) -> ClassifyResult:
     """Ask Leader to classify a user query (single fast LLM call)."""
+    from src.leader.roles import catalog, operation_names
+    roles, operations = catalog()
     prompt = CLASSIFY_PROMPT.format(user_input=user_input)
-    resp = await leader.chat(
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.1,
-        max_tokens=256,
+    prompt += "\n可用操作：" + json.dumps(operations, ensure_ascii=False)
+    prompt += "\n闲聊用 chat；必要信息缺失用 clarify 并询问；需要有依赖的多个步骤用 team。"
+    prompt += "\n写入文件必须使用具备 write_draft 的角色对应操作；不能把写文件归为普通 writing。"
+    prompt += "\n角色工具：" + json.dumps({k: v["tools"] for k, v in roles.items()})
+    from src.models.bounded import json_chat
+    from src.models.contracts import INTENT
+    examples = [
+        {"role": "user", "content": "帮我写一封请假邮件。"},
+        {"role": "assistant", "content": json.dumps({"missing_information": ["收件人", "请假时间和原因"], "action": "clarify", "question": "写给谁、请假时间和原因是什么？", "operation": "writing", "category": "creative", "preferred_skill": "writing", "needs_tools": False, "complexity": "simple"}, ensure_ascii=False)},
+        {"role": "user", "content": "写给主管，下周一上午因体检请假，请写两句话。"},
+        {"role": "assistant", "content": json.dumps({"missing_information": [], "action": "delegate", "question": "", "operation": "writing", "category": "creative", "preferred_skill": "writing", "needs_tools": False, "complexity": "simple"}, ensure_ascii=False)},
+    ]
+    from copy import deepcopy
+    schema = deepcopy(INTENT)
+    schema["properties"]["operation"] = {"type": "string", "enum": operation_names()}
+    resp = await json_chat(leader, schema=schema,
+        messages=[{"role": "system", "content": prompt}, *examples, {"role": "user", "content": "以下是本次独立会话，请只使用其中的信息：\n" + user_input}],
+        temperature=0,
+        max_tokens=768,
     )
     try:
         data = _extract_json(resp.content)
@@ -106,13 +109,19 @@ async def classify(leader: BaseModelWorker, user_input: str) -> ClassifyResult:
     except (ValueError, IndexError):
         return ClassifyResult(raw=resp.content, valid=False)
 
+    missing = data.get("missing_information", [])
+    if not isinstance(missing, list) or any(not isinstance(item, str) for item in missing):
+        return ClassifyResult(raw=resp.content, valid=False)
+    if missing:
+        data["action"] = "clarify"
+        data["question"] = data.get("question") or "请补充：" + "、".join(missing)
     return ClassifyResult(
         category=data.get("category", "general"),
         needs_tools=bool(data.get("needs_tools", False)),
         preferred_skill=data.get("preferred_skill", "general"),
         complexity=data.get("complexity", "simple"),
         raw=resp.content,
-        valid="action" in data and bool(data.get("operation")),
+        valid="action" in data and data.get("operation") in operation_names(),
         action=data.get("action","delegate"),question=data.get("question",""),
         operation=data.get("operation") or data.get("preferred_skill","general"),
     )
@@ -142,6 +151,8 @@ def dispatch_action(cr):
     """Resolve the effective action used by interactive dispatch and replay."""
     import os
     from src.leader.policy import writes_files
+    if not cr.valid:
+        return "clarify"
     if cr.action == "chat" and (writes_files(cr.operation) or os.environ.get("OURAGENTTEAMS_WORKER")):
         return "delegate"
     return cr.action
@@ -152,6 +163,8 @@ def route(cr: ClassifyResult, cfg: AppConfig, trace="", *, project=None, exclude
 
     Returns RouteResult with worker=None when Leader should answer itself.
     """
+    if not cr.valid:
+        return RouteResult(None, "无法可靠识别任务，请补充目标和交付要求。", cr, True, True)
     all_workers = cfg.workers_local + cfg.workers_api
     if not all_workers:
         from src.leader.policy import writes_files

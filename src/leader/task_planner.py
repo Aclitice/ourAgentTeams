@@ -36,7 +36,8 @@ PLAN_PROMPT_TEMPLATE = """\
 1. 分析任务目标、约束和所需能力
 2. 将任务拆解为若干可并行或串行的子任务
 3. 为每个子任务评估重要性（1-10，10最重要）
-4. 标注子任务之间的依赖关系。operation 使用可评测操作名，仓库分析用 git_summary，生成变更日志用 changelog，文字创作用 writing。
+4. 文件材料（如 facts.txt）使用 research + read_file；只有明确请求真实 Git 历史时才使用 git_summary。子任务描述必须保留用户指定的材料路径，不得把读取文件改成读取 Git 历史。
+5. 标注子任务之间的依赖关系。operation 使用可评测操作名，仓库分析用 git_summary，生成变更日志用 changelog，文字创作用 writing。
 
 ## 输出格式（严格 JSON）
 ```json
@@ -48,7 +49,7 @@ PLAN_PROMPT_TEMPLATE = """\
       "title": "子任务标题",
       "description": "详细描述，包含具体要求",
       "importance": 8,
-      "operation": "backend",
+      "operation": "git_summary",
       "required_skills": ["backend", "database"],
       "depends_on": [],
       "estimated_tokens": 2000
@@ -80,8 +81,7 @@ class Subtask:
             "title": self.title,
             "description": self.description,
             "importance": self.importance,
-            "operation": "backend",
-      "required_skills": self.required_skills,
+            "required_skills": self.required_skills,
             "depends_on": self.depends_on,
             "estimated_tokens": self.estimated_tokens,
             "assigned_model": self.assigned_model,
@@ -133,6 +133,7 @@ async def plan_task(
     user_preferences: str = "",
     rag_context: str = "",
     tool_context: str = "",
+    required_draft: str | None = None,
 ) -> TaskPlan:
     """Ask the Leader LLM to decompose a task into subtasks."""
     prompt = PLAN_PROMPT_TEMPLATE.format(
@@ -143,26 +144,46 @@ async def plan_task(
         task_description=task_description,
     )
 
-    resp = await leader.chat(
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.3,
-        max_tokens=4096,
-    )
+    from src.models.bounded import json_chat
+    from src.models.contracts import PLAN
+    from copy import deepcopy
+    from src.leader.roles import operation_names
+    schema = deepcopy(PLAN)
+    schema["properties"]["subtasks"]["items"]["properties"]["operation"] = {"type": "string", "enum": operation_names()}
+    prompt += "\noperation 必须逐字选自：" + json.dumps(operation_names(), ensure_ascii=False)
+    prompt += "。operation 不是工具名，禁止 researcher.read_file、editor.write_draft 等组合名称。"
+    from src.leader.policy import writes_files
+    writers = [op for op in operation_names() if writes_files(op)]
+    if required_draft:
+        prompt += (f"\n本任务必须实际生成文件 {required_draft}。至少一个子任务的 operation 必须选自 {writers}。"
+                   "writing/creative 只生成文字，无法写文件，不能用它们作为文件交付步骤。")
+    messages = [{"role": "user", "content": prompt}]
+    from jsonschema import validate, ValidationError
+    for revision in range(2):
+        resp = await json_chat(leader, schema=schema, messages=messages,
+                               temperature=0.3, max_tokens=4096)
+        try:
+            data = _extract_json(resp.content)
+        except (json.JSONDecodeError, IndexError) as exc:
+            raise ValueError("Leader 未生成有效计划，请重试或补充任务信息") from exc
+        if not isinstance(data, dict) or not isinstance(data.get("subtasks"), list) or not data["subtasks"]:
+            raise ValueError("Leader 计划缺少有效子任务")
+        try:
+            validate(data, schema)
+        except ValidationError as exc:
+            raise ValueError("Leader 计划字段无效：" + exc.message) from exc
+        if not required_draft or any(writes_files(st["operation"]) for st in data["subtasks"]):
+            break
+        if revision:
+            raise ValueError("Leader 计划仍缺少实际文件写入步骤，未执行任何子任务")
+        messages.extend([
+            {"role": "assistant", "content": resp.content},
+            {"role": "user", "content": f"计划校验失败：没有能实际写入 {required_draft} 的步骤。请把文件交付步骤的 operation 修正为 {writers} 中的操作，保留原任务和依赖关系，返回完整计划。"},
+        ])
 
-    try:
-        data = _extract_json(resp.content)
-    except (json.JSONDecodeError, IndexError):
-        return TaskPlan(
-            analysis="Leader 未能生成有效的结构化计划，回退为单任务执行",
-            subtasks=[Subtask(
-                id=f"sub_{uuid.uuid4().hex[:8]}",
-                title="完整任务",
-                description=task_description,
-                importance=7,
-            )],
-            raw_response=resp.content,
-        )
-
+    ids = [s["id"] for s in data["subtasks"]]
+    if any(not value.strip() for value in ids) or len(set(ids)) != len(ids):
+        raise ValueError("Leader 计划包含空的或重复的子任务 ID")
     subtasks = []
     for s in data.get("subtasks", []):
         subtasks.append(Subtask(

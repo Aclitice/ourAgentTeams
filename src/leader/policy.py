@@ -34,11 +34,24 @@ def routing_notice(db, project, operation, entry):
     return f"纯文本降级：{reason}，本次结果不视为经验证的可靠交付。"
 
 
+def write_gate_active(db, project):
+    """Once a scope publishes evidence, unmeasured write operations stay closed.
+
+    A role alias or newly registered operation must not reopen cold-start access.
+    Scores still come exclusively from that operation's own snapshot.
+    """
+    with db.db() as connection:
+        return connection.execute(
+            "SELECT 1 FROM active WHERE project IN (?, '*') AND snapshot IS NOT NULL AND snapshot != '' LIMIT 1",
+            (project,),
+        ).fetchone() is not None
+
+
 def enforce_write_gate(db, project, operation, entry, trace=""):
     if not writes_files(operation):
         return
     snapshot, profile = db.current(project,operation)
-    if snapshot:
+    if write_gate_active(db, project):
         if evidence_status(profile, operation, entry) != "qualified":
             reason = f"{operation}: no qualifying published evidence for {entry.model}"
             db.event("write_blocked", trace or project, {
@@ -65,6 +78,7 @@ def choose(
     pinned = os.environ.get("OURAGENTTEAMS_WORKER")
     project = project or project_scope()
     snapshot, profile = db.current(project, operation)
+    write_gated = writes_files(operation) and write_gate_active(db, project)
     cap = cfg.cost.monthly_budget_usd
     available = min(
         cap if remaining is None else remaining, db.remaining("runtime", cap)
@@ -94,7 +108,7 @@ def choose(
         )
         evidence = profile.get("workers", {}).get(deployment_key(w, operation))
         rank = (0, 0, 0, 0, baseline)
-        if snapshot and writes_files(operation) and not reason:
+        if write_gated and not reason:
             if evidence_status(profile, operation, w) != "qualified":
                 reason = "published write quality gate"
         if evidence:
@@ -111,7 +125,7 @@ def choose(
     if not candidates:
         db.event("route_blocked",trace or project,{"operation":operation,"snapshot":snapshot,
                  "candidates":{w.model:reason for w,reason,_,_ in rows}})
-        if snapshot and writes_files(operation):
+        if write_gated:
             raise QualityBlocked("写入已暂停：没有满足资格及已发布质量门槛的 Worker")
         raise ValueError("No eligible workers for " + operation)
     previous = max(candidates, key=lambda r: r[2])[0]

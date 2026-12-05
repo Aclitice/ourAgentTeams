@@ -83,6 +83,11 @@ class IntegrationResult:
     reviews: list[ReviewResult] = field(default_factory=list)
     total_quality_avg: float = 0.0
 
+    def __post_init__(self):
+        if self.reviews:
+            scores = [r.quality_score for r in self.reviews if r.valid and r.quality_score > 0]
+            self.total_quality_avg = round(sum(scores) / len(scores), 2) if scores else 0.0
+
 
 def _extract_json(text: str) -> dict:
     text = text.strip()
@@ -106,7 +111,9 @@ async def review_subtask(
     )
 
     for _ in range(2):
-        resp = await leader.chat(messages=[{"role": "user", "content": prompt}],
+        from src.models.bounded import json_chat
+        from src.models.contracts import REVIEW
+        resp = await json_chat(leader, schema=REVIEW, messages=[{"role": "user", "content": prompt}],
                                  temperature=0.2, max_tokens=1024)
         try:
             data = _extract_json(resp.content)
