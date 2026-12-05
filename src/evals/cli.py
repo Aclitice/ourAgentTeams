@@ -164,7 +164,12 @@ def explain(operation: str, project: str, skills: str = "", shadow: bool = False
         trace=project,
         shadow=shadow,
     )
-    show({"selected": worker.model, "snapshot": db.current(project, operation)[0]})
+    from src.leader.policy import routing_notice
+    notice = routing_notice(db, project, operation, worker)
+    result = {"selected": worker.model, "snapshot": db.current(project, operation)[0]}
+    if notice:
+        result["notice"] = notice
+    show(result)
 
 
 @app.command("trace")
@@ -208,11 +213,12 @@ def pairwise(run_id: str, case_id: str, a: str, b: str, trial: int = 0):
 
 
 @app.command("replay")
-def replay_policy(run_id: str, project: str):
+def replay_policy(run_id: str, project: str, outcomes: Optional[Path] = typer.Option(None, "--outcomes", exists=True)):
+    """Replay Leader decisions, optionally matching observed delivery outcomes (JSONL)."""
     from src.evals.analysis import replay
 
     db = Evidence()
-    key = run_coro(replay(db, load_config(), run_id, project))
+    key = run_coro(replay(db, load_config(), run_id, project, outcomes))
     show({"replay": key, "summary": required(db, "replay", key)["summary"]})
 
 

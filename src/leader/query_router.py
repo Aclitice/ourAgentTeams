@@ -66,6 +66,7 @@ class ClassifyResult:
     action: str = "delegate"
     question: str = ""
     operation: str = "general"
+    valid: bool = True
 
 
 @dataclass
@@ -74,6 +75,7 @@ class RouteResult:
     hint: str = ""
     classify: ClassifyResult = field(default_factory=ClassifyResult)
     is_fallback: bool = False
+    blocked: bool = False
 
 
 def _extract_json(text: str) -> dict:
@@ -102,7 +104,7 @@ async def classify(leader: BaseModelWorker, user_input: str) -> ClassifyResult:
                 "chat","delegate","clarify","team"):
             raise ValueError("Invalid intent fields")
     except (ValueError, IndexError):
-        return ClassifyResult(raw=resp.content)
+        return ClassifyResult(raw=resp.content, valid=False)
 
     return ClassifyResult(
         category=data.get("category", "general"),
@@ -110,6 +112,7 @@ async def classify(leader: BaseModelWorker, user_input: str) -> ClassifyResult:
         preferred_skill=data.get("preferred_skill", "general"),
         complexity=data.get("complexity", "simple"),
         raw=resp.content,
+        valid="action" in data and bool(data.get("operation")),
         action=data.get("action","delegate"),question=data.get("question",""),
         operation=data.get("operation") or data.get("preferred_skill","general"),
     )
@@ -135,13 +138,25 @@ _CATEGORY_MODEL_HINTS: dict[str, str] = {
 }
 
 
-def route(cr: ClassifyResult, cfg: AppConfig,trace="") -> RouteResult:
+def dispatch_action(cr):
+    """Resolve the effective action used by interactive dispatch and replay."""
+    import os
+    from src.leader.policy import writes_files
+    if cr.action == "chat" and (writes_files(cr.operation) or os.environ.get("OURAGENTTEAMS_WORKER")):
+        return "delegate"
+    return cr.action
+
+
+def route(cr: ClassifyResult, cfg: AppConfig, trace="", *, project=None, exclude=()) -> RouteResult:
     """Pick the best available worker for a classified query.
 
     Returns RouteResult with worker=None when Leader should answer itself.
     """
     all_workers = cfg.workers_local + cfg.workers_api
     if not all_workers:
+        from src.leader.policy import writes_files
+        if writes_files(cr.operation):
+            return RouteResult(None,"写入已暂停：没有可用 Worker",cr,True,True)
         return RouteResult(
             worker=None,
             hint="当前没有可用的工作模型，Leader 将直接回答。",
@@ -149,9 +164,13 @@ def route(cr: ClassifyResult, cfg: AppConfig,trace="") -> RouteResult:
             is_fallback=True,
         )
 
-    from src.leader.policy import choose
+    from src.leader.policy import choose, writes_files
     try:
-        worker = choose(cfg, cr.operation, _CATEGORY_SKILLS.get(cr.category,set()) | {cr.preferred_skill},trace=trace)
+        worker = choose(cfg, cr.operation, _CATEGORY_SKILLS.get(cr.category,set()) | {cr.preferred_skill}, trace=trace, project=project, exclude=exclude)
     except ValueError as exc:
-        return RouteResult(None,str(exc),cr,True)
-    return RouteResult(worker=worker,classify=cr)
+        return RouteResult(None,str(exc),cr,True,writes_files(cr.operation))
+    from src.leader.policy import routing_notice
+    from src.memory.evidence import Evidence
+    from src.models.gateway import project_scope
+    return RouteResult(worker=worker, classify=cr,
+                       hint=routing_notice(Evidence(), project or project_scope(), cr.operation, worker))

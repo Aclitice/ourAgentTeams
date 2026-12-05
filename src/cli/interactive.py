@@ -24,16 +24,16 @@ from rich.prompt import Prompt
 
 from src.cli.coro import run_coro
 from src.cli.display import console, subtask_tree
-from src.config import AppConfig, load_config, load_models_profile, load_user_profile
+from src.config import AppConfig, load_config, load_models_profile
 from src.leader.orchestrator import Orchestrator
-from src.leader.query_router import classify, route, ClassifyResult
+from src.leader.query_router import classify, dispatch_action, route, ClassifyResult
 from src.leader.task_planner import Subtask, TaskPlan, plan_task
 from src.memory.rag_engine import query as rag_query
 from src.memory.user_pref_selector import select_user_preferences
-from src.models.gateway import adapter
+from src.memory.preferences import scoped_profile
+from src.models.gateway import adapter, project_scope
 from src.leader.roles import execute, tool_description
 import os
-import uuid
 from src.models.local_model import OllamaWorker
 
 # ── Constants ────────────────────────────────────────────────────────────────
@@ -97,12 +97,14 @@ def _handle_single(
     """Process one user turn in Single mode: classify → route → answer."""
 
     cr: ClassifyResult = run_coro(classify(leader, (_format_context(transcript)+"\n"+line).strip()))
-    if cr.action == "clarify" and cr.question:
+    action = dispatch_action(cr)
+    if action == "clarify":
+        cr.question = cr.question.strip() or "请补充完成这个任务所需的信息。"
         _render_reply(cr.question)
         transcript.extend([{"role":"user","content":line},{"role":"assistant","content":cr.question}])
         _cap_transcript(transcript)
         return
-    if cr.action == "team":
+    if action == "team":
         from src.cli.main import _progress_callback
         _handle_team(line,transcript,cfg,leader,_run,_progress_callback)
         return
@@ -114,13 +116,20 @@ def _handle_single(
 
     trace = uuid.uuid4().hex
     from src.leader.query_router import RouteResult
-    rr = (RouteResult(classify=cr) if cr.action=="chat" and not os.environ.get("OURAGENTTEAMS_WORKER")
+    from src.leader.policy import writes_files
+    rr = (RouteResult(classify=cr) if action == "chat"
           else route(cr,cfg,trace=trace))
 
     if rr.hint:
         console.print(f"[yellow]{rr.hint}[/yellow]")
 
+    if rr.blocked:
+        return
     messages: list[dict[str, str]] = [{"role": "system", "content": SINGLE_SYSTEM}]
+
+    preference_text = scoped_profile(project_scope()).get("natural_language_summary", "")
+    if preference_text:
+        messages[0]["content"] += "\n用户偏好：\n" + preference_text
 
     if cr.needs_tools:
         rag_results = rag_query(line, n_results=3)
@@ -143,13 +152,18 @@ def _handle_single(
     model_label = worker_to_use.model
     with console.status(f"[bold green]{model_label} 思考中…", spinner="dots"):
         try:
+            if rr.worker:
+                from src.leader.policy import enforce_write_gate
+                from src.memory.evidence import Evidence
+                enforce_write_gate(Evidence(), project_scope(), cr.operation, rr.worker, trace)
             resp = run_coro(execute(worker_to_use,cr.operation,messages,
                             workspace=os.environ.get("OURAGENTTEAMS_WORKSPACE"),
                             draft=os.environ.get("OURAGENTTEAMS_DRAFT")))
         except Exception as exc:
-            if not chosen_worker or cr.needs_tools or os.environ.get("OURAGENTTEAMS_WORKER"):
+            if not chosen_worker or cr.needs_tools or writes_files(cr.operation) or os.environ.get("OURAGENTTEAMS_WORKER"):
                 console.print(f"[red]调用 {model_label} 失败: {exc}[/red]")
                 return
+            console.print("[yellow]纯文本降级：Worker 调用失败，改由 Leader 回答；交付质量尚未验证。[/yellow]")
             resp = run_coro(execute(leader,cr.operation,messages))
             model_label = leader.model
 
@@ -200,7 +214,7 @@ def _handle_team(
     )
 
     profiles = load_models_profile()
-    user_profile = load_user_profile()
+    user_profile = scoped_profile(project_scope())
     rag_results = rag_query(initial_task, n_results=3)
     rag_context = "\n".join(r["text"] for r in rag_results) if rag_results else ""
     tools = tool_description(os.environ.get("OURAGENTTEAMS_WORKSPACE"),os.environ.get("OURAGENTTEAMS_DRAFT"))

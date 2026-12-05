@@ -7,6 +7,7 @@ from pathlib import Path
 from src.leader.roles import confined
 from src.memory.evidence import fingerprint
 
+ACTIONS = {"chat", "clarify", "delegate", "team"}
 SPLITS = {"dev", "calibration", "holdout"}
 
 
@@ -34,6 +35,20 @@ def load_cases(path, mapping=None):
         ]:
             value = row.get(field) or default
             row[field] = json.loads(value) if isinstance(value, str) else value
+        for field in ("acceptable_actions", "clarification_points", "acceptable_workers"):
+            if field not in row or row[field] == "":
+                row.pop(field, None)
+                continue
+            values = json.loads(row[field]) if isinstance(row[field], str) else row[field]
+            if (not isinstance(values, list) or not values or
+                    any(not isinstance(v, str) or not v.strip() for v in values)):
+                raise ValueError(f"Row {index}: {field} must be a nonempty list of strings")
+            row[field] = [v.strip() for v in values]
+        actions = set(row.get("acceptable_actions", []))
+        if actions - ACTIONS or (row.get("clarification_points") and "clarify" not in actions):
+            raise ValueError(f"Row {index}: invalid action or clarification label")
+        if row.get("acceptable_workers") and actions and "delegate" not in actions:
+            raise ValueError(f"Row {index}: worker labels require delegation")
         if len(row["input"]) > 250000 or len(row["fixtures"]) > 50:
             raise ValueError("Case exceeds supported size")
         if not isinstance(row["fixtures"], dict) or any(

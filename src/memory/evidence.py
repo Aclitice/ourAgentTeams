@@ -34,6 +34,10 @@ CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY, at TEXT DEFAULT CURRE
     kind TEXT, trace TEXT, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS charges(id TEXT PRIMARY KEY, month TEXT, pool TEXT, trace TEXT,
     micros INTEGER NOT NULL, state TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS preferences(
+    id TEXT PRIMARY KEY, scope TEXT NOT NULL, text TEXT NOT NULL, origin TEXT NOT NULL,
+    source TEXT NOT NULL, status TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS preference_scope ON preferences(scope,status);
 CREATE INDEX IF NOT EXISTS charge_period ON charges(month,pool);
 CREATE INDEX IF NOT EXISTS event_trace ON events(trace,seq);
 """

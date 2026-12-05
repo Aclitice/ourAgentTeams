@@ -14,7 +14,8 @@ import typer
 from rich.prompt import Confirm, Prompt
 
 from src.evals.cli import app as eval_app
-from src.models.gateway import adapter
+from src.memory import preferences
+from src.models.gateway import adapter, project_scope
 from src.cli.coro import run_coro as _run
 from src.cli.display import (
     console, cost_panel, create_progress, header_panel,
@@ -23,7 +24,7 @@ from src.cli.display import (
 )
 from src.config import (
     AppConfig, DATA_DIR, WorkerEntry, load_config, load_models_profile,
-    load_user_profile, save_config, save_user_profile,
+    load_user_profile, save_config,
 )
 from src.cost.calculator import CostTracker
 from src.leader.orchestrator import Orchestrator
@@ -105,6 +106,9 @@ async def _progress_callback(event: str, data: dict[str, Any]) -> None:
             for a in assignments
         ]
         console.print(subtask_tree(tree_data))
+
+    elif event == "routing_notice":
+        console.print(data["notice"], style="yellow", markup=False)
 
     elif event == "subtask_start":
         sid = data.get("subtask_id", "?")
@@ -388,28 +392,30 @@ def config_remove_worker(
 
 
 @config_app.command("verify")
-def config_verify():
-    """Validate config and test all model connectivity."""
+def config_verify(infer: bool = typer.Option(False, "--infer", help="Also test a real local completion"),
+                  timeout: float = typer.Option(60,min=1)):
+    """Check configured endpoints and report the failing stage."""
     cfg = load_config()
-    console.print("[bold]Verifying configuration...[/bold]\n")
-
-    console.print(f"Leader: [cyan]{cfg.leader.model}[/cyan] ", end="")
-    leader = OllamaWorker(model=cfg.leader.model, base_url=cfg.leader.ollama_base_url)
-    ok = _run(leader.ping())
-    console.print("[green]OK[/green]" if ok else "[red]UNREACHABLE[/red]")
-
-    for w in cfg.workers_local:
-        console.print(f"Local worker: [cyan]{w.model}[/cyan] ", end="")
-        worker = OllamaWorker(model=w.model, base_url=cfg.leader.ollama_base_url)
-        ok = _run(worker.ping())
-        console.print("[green]OK[/green]" if ok else "[red]UNREACHABLE[/red]")
-
+    errors = False
+    results = {}
+    for label,name in [("Leader",cfg.leader.model)]+[("Local worker",w.model) for w in cfg.workers_local]:
+        if name not in results:
+            worker=OllamaWorker(model=name,base_url=cfg.leader.ollama_base_url)
+            results[name]=_run(worker.diagnose(infer=infer,timeout=timeout))
+        result=results[name]
+        typer.echo(f"{label}: {name} {result.upper()}")
+        errors |= result!="ok"
     for w in cfg.workers_api:
-        console.print(f"API worker: [cyan]{w.model}[/cyan] ", end="")
-        from src.models.api_model import APIModelWorker
-        worker = adapter(cfg,w.model,"config-verify")
-        ok = _run(worker.ping())
-        console.print("[green]OK[/green]" if ok else "[red]UNREACHABLE[/red]")
+        try:
+            ok = _run(adapter(cfg,w.model,"config-verify").ping())
+        except Exception as exc:
+            typer.echo(f"API worker: {w.model} {type(exc).__name__}")
+            errors = True
+        else:
+            typer.echo(f"API worker: {w.model} {'OK' if ok else 'UNREACHABLE'}")
+            errors |= not ok
+    if errors:
+        raise typer.Exit(1)
 
 
 # ── Profile commands ─────────────────────────────────────
@@ -417,64 +423,61 @@ def config_verify():
 @profile_app.command("show")
 def profile_show(
     raw: bool = typer.Option(False, "--raw", help="Show raw JSON"),
+    project: Optional[str] = None,
 ):
-    """Show current user preference profile."""
-    import json
-    profile = load_user_profile()
-
+    """Show effective preferences for this project, with provenance in raw mode."""
+    profile = preferences.scoped_profile(project or project_scope())
     if raw:
-        console.print_json(json.dumps(profile, ensure_ascii=False, indent=2))
+        profile["records"] = preferences.records(project or project_scope())
+        console.print_json(data=profile)
     else:
-        summary = profile.get("natural_language_summary", "")
-        if summary:
-            console.print(f"\n[bold]User Profile:[/bold]\n{summary}")
-        else:
-            console.print("[dim]No preferences recorded yet. Use 'ouragentteams profile edit' to set them.[/dim]")
+        console.print(profile.get("natural_language_summary") or "No active preferences.", markup=False)
+        for r in preferences.records(project or project_scope()):
+            if r["status"] == "proposed":
+                console.print(f"Pending {r['id']}: {r['text']}", markup=False)
 
-        dims = profile.get("dimensions", {})
-        if any(v for v in dims.values() if any(dims[k] for k in dims)):
-            console.print("\n[bold]Details:[/bold]")
-            for cat, vals in dims.items():
-                console.print(f"  [cyan]{cat}[/cyan]: {vals}")
+
+@profile_app.command("remember")
+def profile_remember(text: str, project: Optional[str] = None, globally: bool = typer.Option(False, "--global")):
+    """Record an explicit preference. Defaults to the current project."""
+    if globally and project:
+        raise typer.BadParameter("Choose one scope")
+    typer.echo(preferences.remember(text, "*" if globally else project or project_scope()))
+
+
+@profile_app.command("confirm")
+def profile_confirm(key: str):
+    """Activate a proposed preference by ID."""
+    preferences.set_status(key, "active")
+    typer.echo(key)
+
+
+@profile_app.command("forget")
+def profile_forget(key: str):
+    """Revoke a preference by ID."""
+    preferences.set_status(key, "revoked")
+    typer.echo(key)
 
 
 @profile_app.command("edit")
-def profile_edit():
-    """Interactively edit user preferences via conversation with Leader."""
-    cfg = load_config()
-    profile = load_user_profile()
-
-    console.print("\n[bold]Profile Editor[/bold]")
-    console.print("Tell me about your preferences (type 'done' to finish):\n")
-
-    lines: list[str] = []
+def profile_edit(project: Optional[str] = None):
+    """Record preferences interactively for this project."""
+    console.print("Enter a preference per line. Type done to finish.")
     while True:
-        line = Prompt.ask("[cyan]You[/cyan]")
-        if line.strip().lower() in ("done", "quit", "exit"):
+        line = Prompt.ask("You").strip()
+        if line.lower() in {"done", "quit", "exit"}:
             break
-        lines.append(line)
-
-    if lines:
-        new_text = " ".join(lines)
-        old_summary = profile.get("natural_language_summary", "")
-        if old_summary:
-            profile["natural_language_summary"] = f"{old_summary} {new_text}"
-        else:
-            profile["natural_language_summary"] = new_text
-
-        import time
-        profile["last_updated"] = time.strftime("%Y-%m-%d")
-        profile["update_count"] = profile.get("update_count", 0) + 1
-        save_user_profile(profile)
-        console.print("[green]Profile updated.[/green]")
-    else:
-        console.print("[dim]No changes made.[/dim]")
+        if line:
+            typer.echo(preferences.remember(line, project or project_scope()))
 
 
 @profile_app.command("reset")
 def profile_reset():
     """Reset user profile to defaults."""
-    if Confirm.ask("Are you sure you want to reset your profile?"):
+    if Confirm.ask("Reset the legacy profile and revoke all preferences in every project?"):
+        from src.memory.evidence import Evidence
+        with Evidence().db(True) as db:
+            db.execute("UPDATE preferences SET status='revoked'")
         from src.config import DATA_DIR
         p = DATA_DIR / "memory" / "user_profile.json"
         if p.exists():

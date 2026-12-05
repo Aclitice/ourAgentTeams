@@ -117,7 +117,7 @@ def test_cli_eval_publish_route_and_rollback(tmp_path, monkeypatch):
     def command(*args, expected=0):
         result = cli.invoke(app, ["eval", *args])
         assert result.exit_code == expected, (result.output, result.exception)
-        return result.output.strip()
+        return result.stdout.strip()
 
     file = tmp_path / "data.jsonl"
     cases = [
@@ -215,13 +215,27 @@ def test_cli_eval_publish_route_and_rollback(tmp_path, monkeypatch):
         comparison["policy"]["success"] == 1
         and comparison["fixed"]["baseline"]["success"] == 0
     )
+    from src.leader.roles import deployment_key
+    db = Evidence()
+    old_key = deployment_key(cfg.workers_local[1], "writing")
+    profile = db.current("personal", "writing")[1]
+    assert profile["workers"][old_key]["lower"] >= 0.3
+    baseline_key = deployment_key(cfg.workers_local[0], "writing")
+    assert profile["workers"][baseline_key]["success"] == 0
     cfg.workers_local[1].revision = "new"
+    assert deployment_key(cfg.workers_local[1], "writing") not in profile["workers"]
     assert (
         json.loads(command("route", "writing", "personal", "--skills", "writing"))[
             "selected"
         ]
-        == "baseline"
+        == "candidate"  # unmeasured text deployment outranks a known failure
     )
+    with db.db() as conn:
+        event = json.loads(conn.execute("SELECT body FROM events WHERE kind='route' ORDER BY seq DESC LIMIT 1").fetchone()[0])
+    assert event["degraded"] and event["evidence_status"] == "unmeasured"
+    assert "尚未评测" in event["notice"]
+    assert next(c for c in event["candidates"] if c["model"] == "candidate")["rank"][0] == 0
+    assert profile["workers"][old_key]["lower"] >= 0.3
     backup = tmp_path / "backup.sqlite"
     command("backup", str(backup))
     assert Evidence(backup).current("personal", "writing")[0] == snap

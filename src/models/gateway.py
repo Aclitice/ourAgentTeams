@@ -12,7 +12,7 @@ from src.privacy.guard import PrivacyGuard
 def project_scope():
     from pathlib import Path
 
-    return os.environ.get("OURAGENTTEAMS_PROJECT") or str(Path.cwd().resolve())
+    return os.environ.get("OURAGENTTEAMS_PROJECT") or str(Path(os.environ.get("OURAGENTTEAMS_WORKSPACE") or ".").resolve())
 
 
 def only_local(cfg):

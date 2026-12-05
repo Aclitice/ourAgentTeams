@@ -206,7 +206,7 @@ def publish(
             dev["workers"][w]["p95"],
         ),
     )
-    if test["workers"][winner]["lower"] < min_success:
+    if test["workers"][winner]["lower"] < min_success or test["workers"][winner]["cost_per_success"] is None:
         raise ValueError("Selected candidate failed the holdout gate")
     comparison = None
     if baseline is not None:
@@ -247,9 +247,14 @@ def publish(
             "cost_saving": saving,
         }
     workers = {
-        run["workers"][w]: m
+        run["workers"][w]: {
+            **m,
+            "lower": min(m["lower"], test["workers"][w]["lower"]),
+            "cost_per_success": max(m["cost_per_success"], test["workers"][w]["cost_per_success"])
+            if m["cost_per_success"] is not None and test["workers"][w]["cost_per_success"] is not None else None,
+            "holdout": test["workers"][w],
+        }
         for w, m in dev["workers"].items()
-        if m["cost_per_success"] is not None
     }
     snap = db.save(
         "snapshot",

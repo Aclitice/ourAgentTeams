@@ -17,6 +17,7 @@ import re
 from dataclasses import asdict
 from src.evals.runner import lock
 from src.memory.evidence import Evidence
+from src.memory.preferences import remember, scoped_profile
 from src.models.gateway import adapter
 from src.leader.roles import execute, tool_description
 import contextlib
@@ -31,7 +32,7 @@ from typing import Any, Callable, Awaitable, Optional
 
 from src.config import (
     AppConfig, DATA_DIR, load_config, load_models_profile,
-    load_user_profile, save_user_profile, reload_config,
+    reload_config,
 )
 from src.cost.calculator import CostTracker, estimate_cost
 from src.leader.dependency_validator import (
@@ -86,6 +87,7 @@ class SessionSnapshot:
     task_budget: float | None = None
     workspace: str | None = None
     draft: str | None = None
+    project: str | None = None
 
     def save(self) -> Path:
         d = DATA_DIR / "sessions" / self.session_id
@@ -130,34 +132,10 @@ WORKER_PROMPT = """\
 3. 如果是文本任务，输出结构清晰的内容
 """
 
-USER_PROFILE_UPDATE_PROMPT = """\
-你是用户偏好学习助手。请根据最近一次完整任务的上下文，更新用户偏好摘要。
-
-## 现有用户偏好摘要
-{current_summary}
-
-## 最近任务
-{task_description}
-
-## 最近任务交付结果（截断）
-{final_output_excerpt}
-
-## 最近任务质量均分
-{quality_avg}
-
-## 输出要求
-请输出严格 JSON，不要附加其他文字：
-```json
-{{
-  "natural_language_summary": "更新后的偏好摘要（2-6句，关注可执行偏好）",
-  "interaction_history_summary": "本次任务体现出的偏好变化（1-3句）"
-}}
-```
-约束：
-1) 不要臆造身份信息或隐私信息
-2) 只保留可指导后续任务执行的偏好
-3) 若信息不足，可在原摘要基础上小幅优化表达
-"""
+USER_PROFILE_UPDATE_PROMPT = """从用户的任务描述中提取可能长期适用的表达或工作偏好。
+只根据用户原话，不推断身份、敏感信息，不把一次性的任务要求当作长期偏好。
+只返回 JSON 对象，preferences 为至多三条简短字符串的数组。没有依据时返回空数组。
+用户描述：{description}"""
 
 
 class Orchestrator:
@@ -201,6 +179,7 @@ class Orchestrator:
             reviews=[asdict(r) for r in self.reviews], stats=self._runtime_stats,
             output=self.integration.final_output if self.integration else "",
             task_budget=self.cost_tracker.budget_usd, workspace=self.workspace,draft=self.draft,
+            project=self.run_project,
             placeholder_map=self._sanitize_result.placeholder_map if self._sanitize_result else {},
         )
 
@@ -251,7 +230,7 @@ class Orchestrator:
                 )
 
             profiles = load_models_profile()
-            user_profile = load_user_profile()
+            user_profile = scoped_profile(self.run_project)
             user_pref = await select_user_preferences(
                 self.leader,
                 task_for_workers,
@@ -459,8 +438,14 @@ class Orchestrator:
             tried.add(model_name)
             attempt = uuid.uuid4().hex
             self._runtime_stats[subtask.id]={"attempt":attempt}
-            worker = adapter(self.cfg,model_name,self.session_id,run_cap=self.cost_tracker.budget_usd)
             try:
+                from src.leader.policy import enforce_write_gate, routing_notice
+                entry = next(w for w in self.cfg.all_workers if w.model == model_name)
+                enforce_write_gate(self.evidence, self.run_project, subtask.operation, entry, self.session_id)
+                notice = routing_notice(self.evidence, self.run_project, subtask.operation, entry)
+                if notice:
+                    await self._emit("routing_notice", {"subtask_id": subtask.id, "notice": notice})
+                worker = adapter(self.cfg,model_name,self.session_id,run_cap=self.cost_tracker.budget_usd)
                 stop_heartbeat = asyncio.Event()
 
                 async def _heartbeat_loop() -> None:
@@ -520,7 +505,7 @@ class Orchestrator:
                     with contextlib.suppress(asyncio.CancelledError):
                         heartbeat_task.cancel()
                         await heartbeat_task
-                self.evidence.event("attempt",self.session_id,{"attempt":attempt,"model":model_name,"subtask":subtask.id,"status":type(exc).__name__})
+                self.evidence.event("attempt",self.session_id,{"attempt":attempt,"model":model_name,"subtask":subtask.id,"status":type(exc).__name__,"reason":str(exc)})
                 retries += 1
                 await self._emit("subtask_error", {
                     "subtask_id": subtask.id, "model": model_name,
@@ -636,51 +621,23 @@ class Orchestrator:
             await self._auto_update_user_profile()
 
     async def _auto_update_user_profile(self) -> None:
-        """Use Leader to auto-summarize user preferences after each completed task.
-        Privacy: Use sanitized task description if sensitive data was present.
-        """
-        if not self.integration or self.state != TaskState.DELIVERED:
+        """Queue inferred preferences for project-scoped user confirmation."""
+        if not self.integration or self.state != TaskState.DELIVERED or self.run_project == "*":
             return
-
-        profile = load_user_profile()
-        
-        # Use sanitized task for privacy
-        profile_task = (
-            self._sanitize_result.sanitized[:1200]
-            if self._sanitize_result and self._sanitize_result.has_sensitive
-            else self._original_task[:1200]
-        )
-        current_summary = profile.get("natural_language_summary", "") or "（空）"
-        final_output_excerpt = (self.integration.final_output or "")[:1800]
-        prompt = USER_PROFILE_UPDATE_PROMPT.format(
-            current_summary=current_summary,
-            task_description=profile_task,
-            final_output_excerpt=final_output_excerpt,
-            quality_avg=self.integration.total_quality_avg,
-        )
-
+        description = self._sanitize_result.sanitized if self._sanitize_result else self._original_task
+        prompt = USER_PROFILE_UPDATE_PROMPT.format(description=description[:1200])
         try:
-            resp = await self.leader.chat(
-                messages=[{"role": "user", "content": prompt}],
-                temperature=0.2,
-                max_tokens=700,
+            from src.evals.datasets import object_reply
+            response = await self.leader.chat(
+                messages=[{"role": "user", "content": prompt}], temperature=0, max_tokens=350
             )
-            data = json.loads(resp.content.strip().split("```json")[-1].split("```")[0].strip()) \
-                if "```" in resp.content else json.loads(resp.content.strip())
+            suggestions = object_reply(response.content).get("preferences")
         except Exception:
             return
-
-        new_summary = str(data.get("natural_language_summary", "")).strip()
-        history_summary = str(data.get("interaction_history_summary", "")).strip()
-        if not new_summary:
-            return
-
-        profile["natural_language_summary"] = new_summary[:4000]
-        if history_summary:
-            profile["interaction_history_summary"] = history_summary[:2000]
-        profile["last_updated"] = datetime.datetime.utcnow().strftime("%Y-%m-%d")
-        profile["update_count"] = int(profile.get("update_count", 0)) + 1
-        save_user_profile(profile)
+        if isinstance(suggestions, list):
+            for suggestion in suggestions[:3]:
+                if isinstance(suggestion, str) and 0 < len(suggestion.strip()) <= 2000:
+                    remember(suggestion, self.run_project, origin="inferred", source=self.session_id)
 
     async def switch_leader(self, new_model: str, persist: bool = False) -> None:
         """Hot-switch the Leader model mid-session."""
@@ -704,7 +661,7 @@ class Orchestrator:
         orch.reviews = [ReviewResult(**r) for r in snap.reviews]
         orch._runtime_stats = snap.stats
         orch.workspace,orch.draft = snap.workspace,snap.draft
-        orch.run_project = os.environ.get("OURAGENTTEAMS_PROJECT") or str(Path(snap.workspace or ".").resolve())
+        orch.run_project = snap.project or os.environ.get("OURAGENTTEAMS_PROJECT") or str(Path(snap.workspace or ".").resolve())
         if snap.task_budget is not None:
             orch.cost_tracker.budget_usd=snap.task_budget
         if snap.output:

@@ -1,6 +1,6 @@
 # Direct runtime versions validated on CPython 3.11.
 litellm==1.83.12
-ollama==0.6.1
+httpx[socks]==0.28.1
 chromadb==1.5.8
 typer==0.23.1
 rich==15.0.0

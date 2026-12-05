@@ -61,6 +61,24 @@ docker build -t ouragentteams:0.2 .
 docker run --rm ouragentteams:0.2 eval --help
 ```
 
-GitHub CI 在 PR/main 上跑测试、密钥扫描、wheel 安装冒烟和容器冒烟。源码附带确定性集成测试，覆盖预算、失败评审、真实文件操作、两阶段依赖、跨操作路由、Judge 补判、发布回撤及恢复。真实模型验收须走部署自己的 Ollama/API；运行 eval suite 时建议先用一个小批次估算时间和费用。
+GitHub CI 在 PR、main 和 feature/evidence-driven-team 的推送上跑测试、密钥扫描、wheel 安装冒烟和容器冒烟。源码附带确定性集成测试，覆盖预算、失败评审、真实文件操作、两阶段依赖、跨操作路由、Judge 补判、发布回撤及恢复。真实模型验收须走部署自己的 Ollama/API；运行 eval suite 时建议先用一个小批次估算时间和费用。
 
 `eval backup FILE` 对证据、评分、激活指针、预算取得一致的 SQLite 备份，`eval restore FILE NEW_HOME` 恢复到空位置，已有数据库不会被覆盖。完整个人环境还包括 config/、任务历史、会话和向量库，停进程后备份整个 HOME。原始评测输入、答案、草稿和人工证据保存在本机，按项目设置访问权限和备份保留期。升级先复制 HOME，导入旧配置、跑一轮影子比较，再按作用范围启用。版本回退先恢复旧 HOME 副本，避免旧代码理解新数据的差异。
+
+## 2026-12 路由与运行语义补充
+
+部署 revision、角色提示、工具协议与采样参数参与能力证据键；更换 revision 后必须重新评测，不能继承旧版分数。发布快照保留所有候选，包括零成功和未知成本的失败记录。路由资格使用开发集与留出集成功率下界的较小值；两组都需有可计算的每次成功成本。原始试验和评分仍由快照关联的 run/holdout 回溯。
+
+纯文本任务排序是：已达门槛的当前部署、未评测的当前部署、已评测但未达门槛的当前部署。同档再按成本、质量、耗时和配置标签排序。没有合格证据时，chat、Team 与 `eval route` 明确给出降级提示，trace 记录 deployment、evidence_status、degraded 和原因。未评测不代表合格；如果 baseline 已经验证失败，不能仅因新版本没有证据就强制退回 baseline。如果 baseline 有合格证据而 candidate 更新了 revision，则退回 baseline。
+
+写文件操作按实际角色是否包含 write_draft 判定。对应项目/操作已有快照（含通用 * 快照）时，只接受当前部署满足门槛的 Worker；唯一候选、手动指定、shadow、失败切换和已分配任务恢复均不能绕过。执行前再次检查，拒绝原因记录到 route_blocked/write_blocked/attempt。尚无快照时允许按角色和明确的 workspace/draft 授权执行，并提示质量尚未验证。快照停用后重新使用这一启动策略。新会话快照保存 project，恢复不随当前目录或环境变量变更项目；旧会话缺少 project 时兼容原来的环境/工作区推导。chat 与 Team 在未显式设置 PROJECT 时都优先使用 WORKSPACE 作为范围。
+
+`config verify --infer --timeout 60` 同时检查模型发现和真实非空生成；任一配置失败返回退出码 1。报告区分 SERVICE_UNREACHABLE、MODEL_MISSING、DISCOVERY_TIMEOUT、INFERENCE_TIMEOUT、EMPTY_REPLY 和 HTTP/代理错误。127.0.0.1、localhost、IPv6 回环连接忽略环境代理，远程地址继续遵守代理配置。
+
+回放题可增加 `acceptable_actions`（chat/clarify/delegate/team 数组）、`clarification_points`（问题必须覆盖的关键词数组）和 `acceptable_workers`。当前澄清检查是大小写不敏感的字面包含检查，不是语义 Judge。`action`、`clarification`、`worker` 各自的 accuracy 分母是对应有标注的题数（count），coverage 是该数除以整个 run 的题数；缺标注返回 accuracy=null。澄清点有标注时，未提问、空问题或遗漏任一关键词都记失败。错误动作即使缓存答案满分，也不能得到动作正确分或 policy 成功贡献。
+
+`policy.success` 是已选 Worker 有缓存答案的题中的代理成功率；policy.coverage 表示这些题占全 run 的比例。它既不是完整 Team 执行成功率，也不是最终交付率。选择正确澄清、直接回答或团队动作时不会伪造 Worker 缓存覆盖。任何候选版本变更后旧 run 的缓存回放会被拒绝。
+
+真实交付记录可以通过 `eval replay HOLDOUT_RUN PROJECT --outcomes outcomes.jsonl` 输入。每行例如 `{"run":"RUN_ID","case_id":"CASE_ID","action":"delegate","worker":"MODEL","trace":"TRACE_ID","success":true}`。这是由用户独立观察和提供的记录，不自动验证 trace 内容。只纳入 run/case 有效且与本次动作、Worker 一致的记录；delivery.provided 是提供数，count 是匹配数，coverage=count/总题数，success 的分母是匹配数。没有匹配交付记录时 success=null，明确表示尚未测量。
+
+偏好使用独立 preferences 表，任务历史和 Worker 能力证据不作为偏好直接生效。`profile remember "请用中文" --project my-project` 立即生效；`--global` 明确设置全局范围。任务中由 Leader 提取的候选仅保存为 proposed，关联源 session 和项目，使用 `profile show --raw` 审阅，再 `profile confirm ID` 生效、`profile forget ID` 撤销。撤销记录不删除且不能重新确认，用户可重新明确登记。旧 user_profile.json 的摘要和 dimensions 继续读取为全局兼容配置，不自动改写为新推断。
