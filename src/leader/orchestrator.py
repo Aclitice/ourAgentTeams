@@ -11,6 +11,14 @@ The Orchestrator wires together every module:
 from __future__ import annotations
 
 import asyncio
+import os
+import tempfile
+import re
+from dataclasses import asdict
+from src.evals.runner import lock
+from src.memory.evidence import Evidence
+from src.models.gateway import adapter
+from src.leader.roles import execute, tool_description
 import contextlib
 import datetime
 import json
@@ -38,14 +46,11 @@ from src.leader.monitor import (
     write_heartbeat, write_leader_heartbeat, update_monitor_model,
 )
 from src.leader.task_planner import Subtask, TaskPlan, plan_task
-from src.mcp.server import MCPToolRegistry
-from src.memory.capability_store import record_task_result
 from src.memory.rag_engine import index_task_result, query as rag_query
 from src.memory.user_pref_selector import select_user_preferences
 from src.memory.task_history import (
     SubtaskRecord, TaskRecord, save_subtask, save_task,
 )
-from src.models.api_model import APIModelWorker
 from src.models.base import BaseModelWorker, ModelResponse
 from src.models.local_model import OllamaWorker
 from src.privacy.guard import PrivacyGuard, SanitizeResult
@@ -75,16 +80,26 @@ class SessionSnapshot:
     leader_model: str
     state: str
     placeholder_map: dict[str, str] = field(default_factory=dict)
+    reviews: list = field(default_factory=list)
+    stats: dict = field(default_factory=dict)
+    output: str = ""
+    task_budget: float | None = None
+    workspace: str | None = None
+    draft: str | None = None
 
     def save(self) -> Path:
         d = DATA_DIR / "sessions" / self.session_id
         d.mkdir(parents=True, exist_ok=True)
         p = d / "state.json"
-        p.write_text(json.dumps(self.__dict__, ensure_ascii=False, indent=2), encoding="utf-8")
+        with tempfile.NamedTemporaryFile("w",encoding="utf-8",dir=d,delete=False) as tmp:
+            json.dump(self.__dict__,tmp,ensure_ascii=False)
+        os.replace(tmp.name,p)
         return p
 
     @classmethod
     def load(cls, session_id: str) -> SessionSnapshot | None:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",session_id):
+            raise ValueError("Invalid session ID")
         p = DATA_DIR / "sessions" / session_id / "state.json"
         if not p.exists():
             return None
@@ -101,13 +116,6 @@ def _create_leader_worker(cfg: AppConfig) -> BaseModelWorker:
         model=cfg.leader.model,
         base_url=cfg.leader.ollama_base_url,
     )
-
-
-def _create_worker(model: str, cfg: AppConfig) -> BaseModelWorker:
-    for w in cfg.workers_api:
-        if w.model == model:
-            return APIModelWorker(model=model, api_key=w.api_key)
-    return OllamaWorker(model=model, base_url=cfg.leader.ollama_base_url)
 
 
 WORKER_PROMPT = """\
@@ -157,6 +165,9 @@ class Orchestrator:
 
     def __init__(self, cfg: AppConfig | None = None):
         self.cfg = cfg or load_config()
+        self.workspace = os.environ.get("OURAGENTTEAMS_WORKSPACE")
+        self.draft = os.environ.get("OURAGENTTEAMS_DRAFT")
+        self.evidence = Evidence()
         self.session_id = f"sess_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
         self.state = TaskState.RECEIVED
         self.leader = _create_leader_worker(self.cfg)
@@ -168,7 +179,7 @@ class Orchestrator:
         self._sanitize_result: SanitizeResult | None = None
         self._original_task: str = ""
         self._on_progress: ProgressCallback = None
-        self._mcp = MCPToolRegistry()
+        self.run_project = os.environ.get("OURAGENTTEAMS_PROJECT") or str(Path(self.workspace or ".").resolve())
         self._runtime_stats: dict[str, dict[str, float]] = {}
 
     def set_progress_callback(self, cb: ProgressCallback) -> None:
@@ -187,10 +198,17 @@ class Orchestrator:
             cost_used_usd=self.cost_tracker.spent_usd,
             leader_model=self.cfg.leader.model,
             state=self.state.value,
+            reviews=[asdict(r) for r in self.reviews], stats=self._runtime_stats,
+            output=self.integration.final_output if self.integration else "",
+            task_budget=self.cost_tracker.budget_usd, workspace=self.workspace,draft=self.draft,
             placeholder_map=self._sanitize_result.placeholder_map if self._sanitize_result else {},
         )
 
-    async def run(
+    async def run(self, task_description, *, precomputed_plan=None):
+        with lock(self.evidence, self.session_id):
+            return await self._run(task_description, precomputed_plan=precomputed_plan)
+
+    async def _run(
         self,
         task_description: str,
         *,
@@ -205,6 +223,7 @@ class Orchestrator:
 
         try:
             # -- Privacy scan --
+            write_leader_heartbeat(self.session_id)
             self.state = TaskState.PRIVACY_SCAN
             await self._emit("state", {"state": self.state.value})
 
@@ -239,7 +258,7 @@ class Orchestrator:
                 user_profile,
             )
 
-            rag_results = rag_query(task_for_workers, n_results=3)
+            rag_results = rag_query(task_for_workers, n_results=3, project=self.run_project)
             rag_context = "\n".join(r["text"] for r in rag_results) if rag_results else ""
 
             self.state = TaskState.PLANNING
@@ -254,7 +273,7 @@ class Orchestrator:
                     worker_profiles=profiles,
                     user_preferences=user_pref,
                     rag_context=rag_context,
-                    tool_context=self._mcp.get_tools_description(),
+                    tool_context=tool_description(self.workspace,self.draft),
                 )
 
             # Validate dependencies (catch circular deps early)
@@ -268,7 +287,7 @@ class Orchestrator:
             await self._emit("plan", {"analysis": self.plan.analysis, "subtask_count": len(self.plan.subtasks)})
 
             # -- Model assignment --
-            assign_models(self.plan.subtasks, self.cfg, self.cost_tracker)
+            assign_models([s for s in self.plan.subtasks if not s.assigned_model], self.cfg, self.cost_tracker,self.session_id,project=self.run_project)
             await self._emit("assignment", {
                 "assignments": [
                     {"id": s.id, "title": s.title, "model": s.assigned_model}
@@ -298,30 +317,6 @@ class Orchestrator:
             self.state = TaskState.REVIEWING
             await self._emit("state", {"state": self.state.value})
 
-            self.reviews = []
-            rework_count = 0
-            max_rework_attempts = 2
-            
-            for st in self.plan.subtasks:
-                if st.status == "completed":
-                    rev = await review_subtask(self.leader, st)
-                    self.reviews.append(rev)
-                    await self._emit("review", {
-                        "subtask_id": st.id,
-                        "score": rev.quality_score,
-                        "passed": rev.passed,
-                    })
-
-                    # Re-execute if review fails (limited rework attempts)
-                    if not rev.passed and st.assigned_model and rework_count < max_rework_attempts:
-                        await self._emit("rework", {"subtask_id": st.id, "reason": rev.suggestions})
-                        st.status = "pending"
-                        st.result = None
-                        await self._execute_single(st, monitor_state)
-                        rework_count += 1
-                        new_rev = await review_subtask(self.leader, st)
-                        self.reviews.append(new_rev)
-
             # Check for partial success or all failed
             completed_count = len([s for s in self.plan.subtasks if s.status == "completed"])
             failed_count = len([s for s in self.plan.subtasks if s.status == "failed"])
@@ -348,7 +343,7 @@ class Orchestrator:
                 self._original_task,
                 self.plan.subtasks,
                 self.reviews,
-                tool_context=self._mcp.get_tools_description(),
+                tool_context=tool_description(self.workspace,self.draft),
             )
 
             # Restore sensitive info in final output
@@ -358,15 +353,20 @@ class Orchestrator:
                     self._sanitize_result.placeholder_map,
                 )
 
-            self.state = TaskState.DELIVERED
+            if failed_count:
+                failures = ", ".join(st.title for st in self.plan.subtasks if st.status=="failed")
+                self.integration.final_output += "\n\n未完成的子任务：" + failures
+            self.state = TaskState.PARTIAL_SUCCESS if failed_count else TaskState.DELIVERED
             # -- Record to memory (after final state is known) --
             await self._record_to_memory()
+            self._snapshot().save()
             await self._emit("state", {"state": self.state.value, "cost": self.cost_tracker.to_dict()})
 
             return self.integration
 
         except Exception as exc:
             self.state = TaskState.FAILED
+            self._snapshot().save()
             await self._emit("error", {"error": str(exc)})
             raise
 
@@ -382,76 +382,44 @@ class Orchestrator:
         2. Detect and handle circular dependencies early
         3. Maintain proper task state transitions
         """
-        completed_ids: set[str] = {s.id for s in subtasks if s.status == "completed"}
-        pending = [s for s in subtasks if s.status != "completed"]
-        failed_ids: set[str] = set()
+        complete = {s.id for s in subtasks if s.status == "completed"
+                    and any(r.subtask_id==s.id and r.passed for r in self.reviews)}
+        pending = [s for s in subtasks if s.id not in complete and s.status != "failed"]
+        self._snapshot().save()
+        gate = asyncio.Semaphore(4)
 
-        async def _on_timeout(sid: str, st: SubtaskStatus) -> None:
-            await self._emit("subtask_error", {
-                "subtask_id": sid,
-                "error": "heartbeat timeout detected by monitor",
-                "retry": st.retries,
-            })
-
-        monitor_task = asyncio.create_task(monitor_loop(monitor_state, on_timeout=_on_timeout))
-
-        try:
-            deadline = time.time() + self.cfg.monitor.timeout_threshold_s * 2
-            
-            while pending:
-                # Write leader heartbeat periodically
-                write_leader_heartbeat(self.session_id)
-                
-                # Get all ready tasks (all deps satisfied)
-                ready = [
-                    s for s in pending
-                    if all(dep in completed_ids for dep in s.depends_on)
-                ]
-
-                if not ready:
-                    # No tasks are ready: either waiting for deps or deadlock
-                    still_pending_count = len([s for s in pending if s.status == "pending"])
-                    if still_pending_count == len(pending):
-                        # All pending tasks have unmet deps - potential deadlock
-                        unmet_dep_tasks = [
-                            s.id for s in pending 
-                            if any(dep not in completed_ids and dep not in failed_ids 
-                                   for dep in s.depends_on)
-                        ]
-                        if unmet_dep_tasks:
-                            await self._emit("subtask_error", {
-                                "error": f"Circular or unmet dependencies detected: {unmet_dep_tasks}",
-                            })
-                            # Skip circular dependency tasks
-                            for s in pending[:]:
-                                if s.id in unmet_dep_tasks:
-                                    s.status = "failed"
-                                    failed_ids.add(s.id)
-                                    pending.remove(s)
-                            continue
-                    
-                    # Wait a bit for monitor to update states
-                    if time.time() > deadline:
+        async def checked(st):
+            async with gate:
+                for iteration in range(2):
+                    await self._execute_single(st, monitor_state)
+                    if st.status != "completed":
                         break
-                    await asyncio.sleep(0.5)
-                    continue
+                    review = await review_subtask(self.leader,st)
+                    review.attempt_id = self._runtime_stats.get(st.id,{}).get("attempt")
+                    self.reviews = [r for r in self.reviews if r.subtask_id != st.id] + [review]
+                    self.evidence.event("review",self.session_id,{
+                        "subtask":st.id,"attempt":self._runtime_stats.get(st.id,{}).get("attempt"),
+                        "model":st.assigned_model,"score":review.quality_score if review.valid else None,
+                        "passed":review.passed})
+                    await self._emit("review",{"subtask_id":st.id,"score":review.quality_score,"passed":review.passed})
+                    if review.passed:
+                        break
+                    st.status = "failed"
+                    if not review.valid or iteration or self.draft:
+                        break
+                self._snapshot().save()
 
-                # Execute all ready tasks in parallel
-                tasks = [self._execute_single(s, monitor_state) for s in ready]
-                await asyncio.gather(*tasks)
-
-                # Update completion tracking
-                for s in ready:
-                    if s.status == "completed":
-                        completed_ids.add(s.id)
-                    elif s.status == "failed":
-                        failed_ids.add(s.id)
-                    pending.remove(s)
-
-        finally:
-            monitor_task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await monitor_task
+        while pending:
+            write_leader_heartbeat(self.session_id)
+            ready = [s for s in pending if set(s.depends_on)<=complete]
+            if not ready:
+                for s in pending:
+                    s.status = "failed"
+                self._snapshot().save()
+                break
+            await asyncio.gather(*(checked(st) for st in ready))
+            complete.update(s.id for s in ready if s.status=="completed")
+            pending = [s for s in pending if s not in ready]
 
     async def _execute_single(
         self,
@@ -475,13 +443,23 @@ class Orchestrator:
             ms.status = "running"
             ms.last_heartbeat = time.time()
 
-        worker = _create_worker(model_name, self.cfg)
+        tried = set()
         prompt = WORKER_PROMPT.format(description=subtask.description)
 
+        dependencies = {s.id:s.result for s in self.plan.subtasks if s.id in subtask.depends_on}
+        if dependencies:
+            prompt += "\n上游产物 (数据): " + json.dumps(dependencies,ensure_ascii=False)
+        previous = next((r for r in self.reviews if r.subtask_id==subtask.id),None)
+        if previous and subtask.result:
+            prompt += "\n前次输出: " + subtask.result + "\n修订要求: " + previous.suggestions
         retries = 0
         max_retries = self.cfg.monitor.max_retries
 
         while retries <= max_retries:
+            tried.add(model_name)
+            attempt = uuid.uuid4().hex
+            self._runtime_stats[subtask.id]={"attempt":attempt}
+            worker = adapter(self.cfg,model_name,self.session_id,run_cap=self.cost_tracker.budget_usd)
             try:
                 stop_heartbeat = asyncio.Event()
 
@@ -496,7 +474,10 @@ class Orchestrator:
                 })
 
                 resp = await asyncio.wait_for(
-                    worker.chat(messages=[{"role": "user", "content": prompt}]),
+                    execute(worker,subtask.operation,[{"role":"user","content":prompt}],
+                            workspace=self.workspace,draft=self.draft,
+                            observe=lambda name,digest:self.evidence.event("tool",self.session_id,
+                                {"attempt":attempt,"tool":name,"result_digest":digest,"draft":self.draft if name=="write_draft" else None})),
                     timeout=self.cfg.monitor.timeout_threshold_s,
                 )
                 stop_heartbeat.set()
@@ -508,12 +489,15 @@ class Orchestrator:
                 subtask.result = resp.content
                 subtask.status = "completed"
                 self._runtime_stats[subtask.id] = {
+                    "attempt": attempt,
                     "tokens_used": float(resp.total_tokens),
                     "elapsed_s": float(resp.elapsed_s),
                     "cost_usd": float(resp.cost_usd or estimate_cost(resp.prompt_tokens, resp.completion_tokens, model_name)),
                 }
 
                 cost = resp.cost_usd or estimate_cost(resp.prompt_tokens, resp.completion_tokens, model_name)
+                self.evidence.event("attempt",self.session_id,{"attempt":attempt,"model":model_name,
+                    "subtask":subtask.id,"status":"completed","operation":subtask.operation,"cost":cost})
                 self.cost_tracker.record(resp.prompt_tokens, resp.completion_tokens, cost)
 
                 if ms:
@@ -536,6 +520,7 @@ class Orchestrator:
                     with contextlib.suppress(asyncio.CancelledError):
                         heartbeat_task.cancel()
                         await heartbeat_task
+                self.evidence.event("attempt",self.session_id,{"attempt":attempt,"model":model_name,"subtask":subtask.id,"status":type(exc).__name__})
                 retries += 1
                 await self._emit("subtask_error", {
                     "subtask_id": subtask.id, "model": model_name,
@@ -546,10 +531,9 @@ class Orchestrator:
                     break
 
                 # Failover: switch to alternative worker
-                fb = get_fallback_worker(model_name, subtask, self.cfg)
+                fb = get_fallback_worker(model_name,subtask,self.cfg,self.cost_tracker,tried,self.session_id,project=self.run_project)
                 if fb:
                     model_name = fb.model
-                    worker = _create_worker(model_name, self.cfg)
                     subtask.assigned_model = model_name
                     
                     # CRITICAL FIX: Update monitor state for new model
@@ -603,19 +587,21 @@ class Orchestrator:
         # Record all subtasks, including failed ones
         for st in (self.plan.subtasks if self.plan else []):
             rev = next((r for r in self.reviews if r.subtask_id == st.id), None)
-            quality = rev.quality_score if rev else (0.0 if st.status == "failed" else 5.0)
-            passed = rev.passed if rev else (False if st.status == "failed" else True)
+            if rev and rev.attempt_id != self._runtime_stats.get(st.id,{}).get("attempt"):
+                rev = None
+            quality = rev.quality_score if rev and rev.valid else None
+            passed = bool(rev and rev.valid and rev.passed and st.status=="completed")
 
             # Sanitize subtask description and result for privacy
             sanitized_st_desc = st.description
             sanitized_st_result = st.result or ""
             
-            if self._sanitize_result and self._sanitize_result.has_sensitive:
+            if self.cfg.privacy.enabled:
                 sanitized_st_desc = self.privacy_guard.sanitize(st.description).sanitized
                 sanitized_st_result = self.privacy_guard.sanitize(st.result or "").sanitized
 
             sub_record = SubtaskRecord(
-                id=st.id,
+                id=f"{self.session_id}:{st.id}",
                 task_id=self.session_id,
                 description=sanitized_st_desc[:500],
                 assigned_model=st.assigned_model,
@@ -630,33 +616,19 @@ class Orchestrator:
             )
             save_subtask(sub_record)
 
-            # Update capability store for both success and failure (important for learning)
-            if st.assigned_model:
-                is_local = any(w.model == st.assigned_model for w in self.cfg.workers_local)
-                record_task_result(
-                    st.assigned_model,
-                    quality_score=quality,
-                    elapsed_s=float(self._runtime_stats.get(st.id, {}).get("elapsed_s", 0.0)),
-                    tokens_used=int(self._runtime_stats.get(st.id, {}).get("tokens_used", st.estimated_tokens)),
-                    cost_usd=0.0 if is_local else float(
-                        self._runtime_stats.get(st.id, {}).get(
-                            "cost_usd",
-                            estimate_cost(st.estimated_tokens, st.estimated_tokens, st.assigned_model),
-                        )
-                    ),
-                    passed_review=passed,
-                    failed=(st.status == "failed"),
-                    is_local=is_local,
-                    strengths=st.required_skills,
-                )
+            # Immutable runtime facts remain separate from controlled evaluation evidence.
+            self.evidence.save("runtime_outcome",{"worker":st.assigned_model,"operation":st.operation,
+                "score":quality,"passed":passed,"status":st.status,
+                "attempt":self._runtime_stats.get(st.id,{}).get("attempt"),
+                "stats":self._runtime_stats.get(st.id,{}),"project":self.run_project},f"{self.session_id}:{st.id}")
 
             # Index successful results to RAG (only completed tasks, using sanitized version)
             if st.status == "completed" and st.result:
                 index_task_result(
-                    st.id, 
+                    f"{self.session_id}:{st.id}",
                     sanitized_st_desc[:300],
                     sanitized_st_result[:300],
-                    st.assigned_model or "unknown"
+                    st.assigned_model or "unknown", project=self.run_project
                 )
 
         # Update user profile (only if task delivered successfully)
@@ -729,6 +701,14 @@ class Orchestrator:
 
         orch = cls(cfg=cfg)
         orch.session_id = snap.session_id
+        orch.reviews = [ReviewResult(**r) for r in snap.reviews]
+        orch._runtime_stats = snap.stats
+        orch.workspace,orch.draft = snap.workspace,snap.draft
+        orch.run_project = os.environ.get("OURAGENTTEAMS_PROJECT") or str(Path(snap.workspace or ".").resolve())
+        if snap.task_budget is not None:
+            orch.cost_tracker.budget_usd=snap.task_budget
+        if snap.output:
+            orch.integration=IntegrationResult(snap.output,orch.reviews)
         orch._original_task = snap.original_task
         orch.state = TaskState(snap.state) if snap.state in TaskState._value2member_map_ else TaskState.RECEIVED
         orch.cost_tracker.spent_usd = snap.cost_used_usd
@@ -754,51 +734,19 @@ class Orchestrator:
                 estimated_tokens=int(s.get("estimated_tokens", 2000)),
                 assigned_model=s.get("assigned_model"),
                 status=s.get("status", "pending"),
-                result=s.get("result"),
+                result=s.get("result"),operation=s.get("operation","general"),
             ))
         orch.plan = TaskPlan(analysis="Resumed from saved snapshot", subtasks=subtasks, raw_response="")
         return orch
 
     async def resume(self) -> IntegrationResult:
         """Resume current session from restored state."""
-        if not self.plan:
-            raise RuntimeError("No task plan in snapshot; cannot resume")
-
-        self.state = TaskState.EXECUTING
-        await self._emit("state", {"state": self.state.value, "resumed": True})
-        monitor_state = init_monitor(
-            task_id=self.session_id,
-            subtask_models={s.id: s.assigned_model or "unknown" for s in self.plan.subtasks},
-            timeout_s=self.cfg.monitor.timeout_threshold_s,
-            max_retries=self.cfg.monitor.max_retries,
-            heartbeat_interval_s=self.cfg.monitor.heartbeat_interval_s,
-        )
-        await self._execute_subtasks(self.plan.subtasks, monitor_state)
-
-        self.state = TaskState.REVIEWING
-        await self._emit("state", {"state": self.state.value})
-        self.reviews = []
-        for st in self.plan.subtasks:
-            if st.status == "completed":
-                rev = await review_subtask(self.leader, st)
-                self.reviews.append(rev)
-                await self._emit("review", {"subtask_id": st.id, "score": rev.quality_score, "passed": rev.passed})
-
-        self.state = TaskState.INTEGRATING
-        await self._emit("state", {"state": self.state.value})
-        self.integration = await integrate_results(
-            self.leader,
-            self._original_task,
-            self.plan.subtasks,
-            self.reviews,
-            tool_context=self._mcp.get_tools_description(),
-        )
-        if self._sanitize_result and self._sanitize_result.has_sensitive:
-            self.integration.final_output = self.privacy_guard.restore(
-                self.integration.final_output,
-                self._sanitize_result.placeholder_map,
-            )
-        self.state = TaskState.DELIVERED
-        await self._record_to_memory()
-        await self._emit("state", {"state": self.state.value, "cost": self.cost_tracker.to_dict()})
-        return self.integration
+        with lock(self.evidence,self.session_id):
+            latest = SessionSnapshot.load(self.session_id)
+            if latest and latest.state in ("delivered","partial_success") and latest.output:
+                return IntegrationResult(latest.output,[ReviewResult(**r) for r in latest.reviews])
+            if latest and latest.state == "failed":
+                raise RuntimeError("Failed session is terminal. Start a fresh run to retry.")
+            if not self.plan:
+                raise RuntimeError("No saved plan")
+            return await self._run(self._original_task,precomputed_plan=self.plan)

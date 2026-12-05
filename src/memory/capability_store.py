@@ -6,6 +6,7 @@ updates the rolling averages, trend, verdict, etc.
 
 from __future__ import annotations
 
+import math
 import time
 from typing import Any
 
@@ -62,7 +63,7 @@ def record_task_result(
     profiles = load_models_profile()
     p = profiles.get(model, _empty_profile())
 
-    if strengths:
+    if strengths and passed_review and not failed and not timed_out:
         existing = set(p.get("strengths", []))
         existing.update(strengths)
         p["strengths"] = sorted(existing)
@@ -103,7 +104,9 @@ def record_task_result(
     s = perf["speed"]
     old_avg_t = s.get("avg_response_time_s", 0.0)
     s["avg_response_time_s"] = round(((old_avg_t * max(total - 1, 0)) + elapsed_s) / max(total, 1), 1)
-    s["p95_response_time_s"] = max(s.get("p95_response_time_s", 0.0), elapsed_s)
+    durations = (s.get("recent_latencies", []) + [elapsed_s])[-200:]
+    s["recent_latencies"] = durations
+    s["p95_response_time_s"] = sorted(durations)[math.ceil(len(durations) * .95) - 1]
     if timed_out:
         s["timeout_count"] = s.get("timeout_count", 0) + 1
 
@@ -193,3 +196,39 @@ def get_savings_suggestions(profiles: dict | None = None) -> list[dict[str, Any]
             })
 
     return suggestions
+
+
+def reporting_profiles():
+    """Present legacy aggregates and new runtime facts without mutating either."""
+    import json
+    import statistics
+    from collections import defaultdict
+    from src.memory.evidence import Evidence
+    profiles=load_models_profile()
+    groups=defaultdict(list)
+    with Evidence().db() as db:
+        for body, in db.execute("SELECT body FROM documents WHERE kind='runtime_outcome'"):
+            row=json.loads(body)
+            if row["worker"]:
+                groups[row["worker"]].append(row)
+    for model,rows in groups.items():
+        p=_empty_profile()
+        if model in profiles:
+            p["legacy_profile"]=profiles[model]
+        perf=p["performance"]
+        perf["total_tasks"]=len(rows)
+        perf["completed"]=sum(r["status"]=="completed" for r in rows)
+        perf["failed"]=len(rows)-perf["completed"]
+        perf["failure_rate"]=perf["failed"]/len(rows)
+        perf["review_pass_rate"]=sum(r["passed"] for r in rows)/len(rows)
+        valid=[r["score"] for r in rows if r["score"] is not None]
+        perf["quality"]["avg_score"]=round(statistics.mean(valid),2) if valid else 0
+        durations=sorted(r["stats"]["elapsed_s"] for r in rows if "elapsed_s" in r.get("stats",{}))
+        if durations:
+            perf["speed"]["avg_response_time_s"]=statistics.mean(durations)
+            perf["speed"]["p95_response_time_s"]=durations[math.ceil(.95*len(durations))-1]
+        perf["cost"]["total_cost_usd"]=sum(r.get("stats",{}).get("cost_usd",0) for r in rows)
+        perf["cost"]["total_tokens_used"]=sum(r.get("stats",{}).get("tokens_used",0) for r in rows)
+        p["source"]="runtime_reviews"
+        profiles[model]=p
+    return profiles

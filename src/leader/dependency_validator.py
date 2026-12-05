@@ -88,6 +88,10 @@ def validate_dependencies(subtasks: list[dict[str, Any]]) -> None:
         DependencyValidationError: If a dependency references non-existent subtask.
     """
     all_ids = {st.get("id") for st in subtasks if st.get("id")}
+    import re
+    if len(all_ids) != len(subtasks) or any(not isinstance(s,str) or not re.fullmatch(r"[\w-]{1,100}",s) for s in all_ids):
+        raise DependencyValidationError("Subtask identifiers must be unique, safe labels")
+
     
     for st in subtasks:
         deps = st.get("depends_on", [])

@@ -27,6 +27,9 @@ CLASSIFY_PROMPT = """\
 ## 输出格式（严格 JSON，不要附加任何其他文字）
 ```json
 {{
+  "action": "<chat|clarify|delegate|team>",
+  "question": "缺少必要信息时的澄清问题",
+  "operation": "具体操作标签；仓库分析 git_summary，变更日志 changelog，普通写作 writing",
   "category": "<reasoning|knowledge|coding|creative|general>",
   "needs_tools": <true|false>,
   "preferred_skill": "<math|backend|frontend|database|devops|writing|research|analysis|general>",
@@ -60,6 +63,9 @@ class ClassifyResult:
     preferred_skill: str = "general"
     complexity: str = "simple"
     raw: str = ""
+    action: str = "delegate"
+    question: str = ""
+    operation: str = "general"
 
 
 @dataclass
@@ -89,7 +95,13 @@ async def classify(leader: BaseModelWorker, user_input: str) -> ClassifyResult:
     )
     try:
         data = _extract_json(resp.content)
-    except (json.JSONDecodeError, IndexError):
+        if not isinstance(data,dict) or any(not isinstance(data[k],str) for k in
+                ("operation","category","question","action","complexity","preferred_skill") if k in data):
+            raise ValueError("Invalid intent structure")
+        if type(data.get("needs_tools",False)) is not bool or data.get("action","delegate") not in (
+                "chat","delegate","clarify","team"):
+            raise ValueError("Invalid intent fields")
+    except (ValueError, IndexError):
         return ClassifyResult(raw=resp.content)
 
     return ClassifyResult(
@@ -98,6 +110,8 @@ async def classify(leader: BaseModelWorker, user_input: str) -> ClassifyResult:
         preferred_skill=data.get("preferred_skill", "general"),
         complexity=data.get("complexity", "simple"),
         raw=resp.content,
+        action=data.get("action","delegate"),question=data.get("question",""),
+        operation=data.get("operation") or data.get("preferred_skill","general"),
     )
 
 
@@ -121,7 +135,7 @@ _CATEGORY_MODEL_HINTS: dict[str, str] = {
 }
 
 
-def route(cr: ClassifyResult, cfg: AppConfig) -> RouteResult:
+def route(cr: ClassifyResult, cfg: AppConfig,trace="") -> RouteResult:
     """Pick the best available worker for a classified query.
 
     Returns RouteResult with worker=None when Leader should answer itself.
@@ -135,33 +149,9 @@ def route(cr: ClassifyResult, cfg: AppConfig) -> RouteResult:
             is_fallback=True,
         )
 
-    scored: list[tuple[WorkerEntry, float]] = []
-    for w in all_workers:
-        scored.append((w, _worker_skill_score(w, cr)))
-
-    scored.sort(key=lambda x: x[1], reverse=True)
-    best_worker, best_score = scored[0]
-
-    # If best match has zero skill overlap, it's a fallback
-    target_skills = _CATEGORY_SKILLS.get(cr.category, set()) | {cr.preferred_skill}
-    w_strengths = {s.lower() for s in best_worker.strengths}
-    has_overlap = bool(target_skills & w_strengths)
-
-    hint = ""
-    is_fallback = False
-    if not has_overlap:
-        suggestion = _CATEGORY_MODEL_HINTS.get(cr.category, "")
-        if suggestion:
-            hint = (
-                f"当前没有擅长「{cr.category}」类问题的模型，"
-                f"建议 `ollama pull` {suggestion} 或配置对应 API worker。"
-                f"Leader 将尽力回答。"
-            )
-        is_fallback = True
-
-    return RouteResult(
-        worker=best_worker,
-        hint=hint,
-        classify=cr,
-        is_fallback=is_fallback,
-    )
+    from src.leader.policy import choose
+    try:
+        worker = choose(cfg, cr.operation, _CATEGORY_SKILLS.get(cr.category,set()) | {cr.preferred_skill},trace=trace)
+    except ValueError as exc:
+        return RouteResult(None,str(exc),cr,True)
+    return RouteResult(worker=worker,classify=cr)

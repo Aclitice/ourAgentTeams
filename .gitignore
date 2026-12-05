@@ -68,3 +68,7 @@ logs/
 *.local.*
 .env.local
 .env.*.local
+
+# Evaluation artifacts, reservations and trial locks are private runtime data.
+data/evidence.sqlite3*
+data/*.lock

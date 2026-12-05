@@ -36,7 +36,7 @@ PLAN_PROMPT_TEMPLATE = """\
 1. 分析任务目标、约束和所需能力
 2. 将任务拆解为若干可并行或串行的子任务
 3. 为每个子任务评估重要性（1-10，10最重要）
-4. 标注子任务之间的依赖关系
+4. 标注子任务之间的依赖关系。operation 使用可评测操作名，仓库分析用 git_summary，生成变更日志用 changelog，文字创作用 writing。
 
 ## 输出格式（严格 JSON）
 ```json
@@ -48,6 +48,7 @@ PLAN_PROMPT_TEMPLATE = """\
       "title": "子任务标题",
       "description": "详细描述，包含具体要求",
       "importance": 8,
+      "operation": "backend",
       "required_skills": ["backend", "database"],
       "depends_on": [],
       "estimated_tokens": 2000
@@ -71,6 +72,7 @@ class Subtask:
     assigned_model: str | None = None
     status: str = "pending"
     result: str | None = None
+    operation: str = "general"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -78,12 +80,14 @@ class Subtask:
             "title": self.title,
             "description": self.description,
             "importance": self.importance,
-            "required_skills": self.required_skills,
+            "operation": "backend",
+      "required_skills": self.required_skills,
             "depends_on": self.depends_on,
             "estimated_tokens": self.estimated_tokens,
             "assigned_model": self.assigned_model,
             "status": self.status,
             "result": self.result,
+            "operation": self.operation,
         }
 
 
@@ -166,6 +170,7 @@ async def plan_task(
             title=s.get("title", "未命名子任务"),
             description=s.get("description", ""),
             importance=int(s.get("importance", 5)),
+            operation=s.get("operation") or next(iter(s.get("required_skills") or []), "general"),
             required_skills=s.get("required_skills", []),
             depends_on=s.get("depends_on", []),
             estimated_tokens=int(s.get("estimated_tokens", 2000)),

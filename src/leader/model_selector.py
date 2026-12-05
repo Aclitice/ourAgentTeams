@@ -37,7 +37,7 @@ def _is_disqualified(model: str) -> bool:
     return v in (VERDICT_NOT_WORTH_PAYING,)
 
 
-def select_model_for_subtask(
+def legacy_select_model_for_subtask(
     subtask: Subtask,
     cfg: AppConfig,
     cost_tracker: CostTracker,
@@ -97,40 +97,22 @@ def select_model_for_subtask(
     return candidates[0][0]
 
 
-def assign_models(
-    subtasks: list[Subtask],
-    cfg: AppConfig,
-    cost_tracker: CostTracker,
-) -> list[Subtask]:
-    """Assign a model to every subtask in the plan."""
+def select_model_for_subtask(subtask, cfg, cost_tracker, *, trace="", exclude=(), project=None):
+    from src.leader.policy import choose
+    return choose(cfg, subtask.operation, subtask.required_skills,
+                  importance=subtask.importance, remaining=cost_tracker.remaining_usd,
+                  exclude=exclude, context=subtask.estimated_tokens, trace=trace, project=project)
+
+
+def assign_models(subtasks, cfg, cost_tracker, trace="", project=None):
     for st in subtasks:
-        worker = select_model_for_subtask(st, cfg, cost_tracker)
-        st.assigned_model = worker.model
+        st.assigned_model = select_model_for_subtask(st,cfg,cost_tracker,trace=trace,project=project).model
     return subtasks
 
 
-def get_fallback_worker(
-    current_model: str,
-    subtask: Subtask,
-    cfg: AppConfig,
-) -> WorkerEntry | None:
-    """Return next-best worker when the current one fails or times out."""
-    all_workers = cfg.workers_api + cfg.workers_local
-    remaining = [w for w in all_workers if w.model != current_model]
-
-    if not remaining:
+def get_fallback_worker(current_model, subtask, cfg, cost_tracker=None, tried=(), trace="", project=None):
+    try:
+        return select_model_for_subtask(subtask,cfg,cost_tracker or CostTracker(cfg.cost.monthly_budget_usd),
+                                        trace=trace,exclude={current_model,*tried},project=project)
+    except ValueError:
         return None
-
-    scored = []
-    for w in remaining:
-        if _is_disqualified(w.model):
-            continue
-        overlap = _skill_overlap(subtask.required_skills, w.strengths)
-        q = _quality_score(w.model)
-        scored.append((w, overlap * 2 + q))
-
-    if not scored:
-        return remaining[0] if remaining else None
-
-    scored.sort(key=lambda x: x[1], reverse=True)
-    return scored[0][0]

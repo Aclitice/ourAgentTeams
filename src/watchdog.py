@@ -7,6 +7,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 import time
@@ -37,13 +38,28 @@ def main() -> None:
 
     while True:
         time.sleep(interval)
-        if check_leader_alive(timeout):
-            continue
 
         sid = args.session if args.session != "latest" else _latest_session_id()
         if not sid:
             continue
 
+        state_path = DATA_DIR / "sessions" / sid / "state.json"
+        if not state_path.exists():
+            if not check_leader_alive(timeout,sid):
+                return
+            continue
+        state = json.loads(state_path.read_text())["state"]
+        if state in ("delivered","partial_success","failed"):
+            return
+        if check_leader_alive(timeout,sid):
+            continue
+        from src.evals.runner import lock
+        from src.memory.evidence import Evidence
+        try:
+            with lock(Evidence(),sid):
+                pass
+        except ValueError:
+            continue
         subprocess.Popen(
             [sys.executable, "-m", "src.cli.main", "resume", sid],
             stdout=subprocess.DEVNULL,

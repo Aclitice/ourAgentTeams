@@ -100,11 +100,14 @@ def write_leader_heartbeat(session_id: str) -> None:
     d = DATA_DIR / "sessions"
     d.mkdir(parents=True, exist_ok=True)
     p = d / "leader_heartbeat"
+    directory = d / session_id
+    directory.mkdir(exist_ok=True)
+    (directory / "heartbeat").touch()
     p.write_text(json.dumps({"ts": time.time(), "session": session_id}), encoding="utf-8")
 
 
-def check_leader_alive(watchdog_timeout_s: float = 30.0) -> bool:
-    p = DATA_DIR / "sessions" / "leader_heartbeat"
+def check_leader_alive(watchdog_timeout_s: float = 30.0, session_id=None) -> bool:
+    p = DATA_DIR / "sessions" / session_id / "heartbeat" if session_id else DATA_DIR / "sessions" / "leader_heartbeat"
     if not p.exists():
         return False
     try:

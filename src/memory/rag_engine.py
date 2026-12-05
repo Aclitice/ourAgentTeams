@@ -69,14 +69,15 @@ def add_document(doc_id: str, text: str, metadata: dict[str, Any] | None = None)
     )
 
 
-def query(text: str, n_results: int = 5) -> list[dict[str, Any]]:
+def query(text: str, n_results: int = 5, project=None) -> list[dict[str, Any]]:
     if _rag_disabled():
         return []
     try:
         _ensure_collection()
         if _collection is None:
             return []
-        results = _collection.query(query_texts=[text], n_results=n_results)
+        from src.models.gateway import project_scope
+        results = _collection.query(query_texts=[text], n_results=n_results,where={"project":project or project_scope()})
     except Exception as exc:
         global _available
         _available = False
@@ -103,11 +104,12 @@ def query(text: str, n_results: int = 5) -> list[dict[str, Any]]:
     return docs
 
 
-def index_task_result(task_id: str, description: str, result_summary: str, model: str) -> None:
+def index_task_result(task_id: str, description: str, result_summary: str, model: str,project=None) -> None:
     """Index a completed task for future retrieval."""
     text = f"Task: {description}\nModel: {model}\nResult: {result_summary}"
+    from src.models.gateway import project_scope
     add_document(
         doc_id=f"task_{task_id}",
         text=text,
-        metadata={"task_id": task_id, "model": model, "type": "task_result"},
+        metadata={"task_id": task_id, "model": model, "type": "task_result","project":project or project_scope()},
     )

@@ -1,5 +1,7 @@
 # ourAgentTeams
 
+**0.2** · [个人助理、Worker 横评与上线验收指南](docs/evidence-release.md) · 新命令：`ouragentteams eval --help`
+
 My blog : [https://aclitice.com](https://aclitice.com)
 
 在终端里**拉起一支本地 AI 小队 ！**  

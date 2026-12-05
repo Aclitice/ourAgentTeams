@@ -18,5 +18,9 @@ custom_patterns:
     regex: '(?:AKIA|aws_secret)[A-Za-z0-9/+=]{16,}'
     score: 0.95
   - name: PRIVATE_KEY
-    regex: '-----BEGIN (?:RSA |EC )?PRIVATE KEY-----'
+    regex: '(?s)-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----.*?-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----'
     score: 0.99
+
+  - name: EMAIL_ADDRESS
+    regex: '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+    score: 0.95

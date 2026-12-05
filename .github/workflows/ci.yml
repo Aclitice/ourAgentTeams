@@ -21,12 +21,30 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements-release.txt
           pip install "pytest>=7"
 
       - name: Run tests
         run: |
+          export OURAGENTTEAMS_HOME="$RUNNER_TEMP/oat-test-home" OURAGENTTEAMS_DISABLE_RAG=1
           python -m pytest -q
+
+      - name: Build and smoke-test the installed wheel
+        run: |
+          python -m pip wheel --no-deps . -w dist
+          python -m pip install --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          export OURAGENTTEAMS_HOME="$RUNNER_TEMP/oat-wheel-home"
+          ouragentteams --help
+          ouragentteams config list-workers
+          ouragentteams eval import "$GITHUB_WORKSPACE/examples/evals/repository.jsonl"
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ouragentteams:ci .
+      - run: docker run --rm ouragentteams:ci eval --help
 
   secrets-scan:
     runs-on: ubuntu-latest

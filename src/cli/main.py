@@ -13,6 +13,8 @@ from typing import Any, Optional
 import typer
 from rich.prompt import Confirm, Prompt
 
+from src.evals.cli import app as eval_app
+from src.models.gateway import adapter
 from src.cli.coro import run_coro as _run
 from src.cli.display import (
     console, cost_panel, create_progress, header_panel,
@@ -40,6 +42,7 @@ profile_app = typer.Typer(help="User preference management")
 report_app = typer.Typer(help="Performance reports")
 sessions_app = typer.Typer(help="Session management")
 
+app.add_typer(eval_app,name="eval")
 app.add_typer(leader_app, name="leader")
 app.add_typer(config_app, name="config")
 app.add_typer(profile_app, name="profile")
@@ -158,6 +161,8 @@ def chat() -> None:
 def start(
     task: str = typer.Argument(..., help="Task description"),
     budget: float = typer.Option(None, "--budget", "-b", help="Override budget for this task (USD)"),
+    workspace: Optional[str] = typer.Option(None, help="Explicit project tool workspace"),
+    draft: Optional[str] = typer.Option(None, help="Allow creation of this one new draft file"),
     start_watchdog: bool = typer.Option(True, "--watchdog/--no-watchdog", help="Start watchdog process"),
 ):
     """Submit a task to ourAgentTeams."""
@@ -166,6 +171,14 @@ def start(
     console.print(header_panel("initializing...", cfg.leader.model, "received"))
 
     orch = Orchestrator(cfg)
+    if workspace:
+        from pathlib import Path
+        orch.workspace = str(Path(workspace).resolve(strict=True))
+        orch.run_project = os.environ.get("OURAGENTTEAMS_PROJECT") or orch.workspace
+    if draft:
+        if not orch.workspace:
+            raise typer.BadParameter("--draft requires --workspace")
+        orch.draft = draft
     if budget is not None:
         orch.cost_tracker.budget_usd = budget
 
@@ -333,29 +346,26 @@ def config_add_worker(
     api_key: Optional[str] = typer.Option(None, "--api-key", "-k", help="API key (omit for local)"),
     strengths: Optional[str] = typer.Option(None, "--strengths", "-s", help="Comma-separated strengths"),
     local: bool = typer.Option(False, "--local", help="Add as local Ollama model"),
+    revision: str = "default", roles: str = "", key_env: Optional[str] = None,
+    price_input: Optional[float] = None, price_output: Optional[float] = None,
+    max_context: int = 32768,
 ):
     """Add a new worker model."""
     cfg = load_config()
     strength_list = [s.strip() for s in strengths.split(",")] if strengths else []
 
-    if local:
-        entry = WorkerEntry(model=model, provider="ollama")
-        cfg.workers_local.append(entry)
-    else:
-        if not api_key:
-            api_key = getpass("API Key (hidden): ")
-        entry = WorkerEntry(model=model, provider="litellm", api_key=api_key, strengths=strength_list)
-        cfg.workers_api.append(entry)
-
+    if model in {w.model for w in cfg.all_workers}:
+        raise typer.BadParameter("Duplicate deployment name")
+    if max_context<1 or any(v is not None and v<0 for v in (price_input,price_output)):
+        raise typer.BadParameter("Invalid context or price")
+    entry = WorkerEntry(model=model,provider="ollama" if local else "litellm",api_key=api_key,
+        strengths=strength_list, revision=revision,roles=[r.strip() for r in roles.split(",") if r.strip()],
+        key_env=key_env, price_input=price_input,price_output=price_output,max_context=max_context)
+    (cfg.workers_local if local else cfg.workers_api).append(entry)
     save_config(cfg)
-    console.print(f"[green]Added worker:[/green] [cyan]{model}[/cyan] ({'local' if local else 'API'})")
-
-    if not local:
-        console.print("Testing connectivity...", end=" ")
-        from src.models.api_model import APIModelWorker
-        worker = APIModelWorker(model=model, api_key=api_key)
-        ok = _run(worker.ping())
-        console.print("[green]OK[/green]" if ok else "[red]FAILED[/red]")
+    console.print(f"Added {entry.model} ({entry.version_id})")
+    if api_key and not key_env:
+        console.print("For future sessions, set the provider environment variable or register --key-env.")
 
 
 @config_app.command("remove-worker")
@@ -397,7 +407,7 @@ def config_verify():
     for w in cfg.workers_api:
         console.print(f"API worker: [cyan]{w.model}[/cyan] ", end="")
         from src.models.api_model import APIModelWorker
-        worker = APIModelWorker(model=w.model, api_key=w.api_key)
+        worker = adapter(cfg,w.model,"config-verify")
         ok = _run(worker.ping())
         console.print("[green]OK[/green]" if ok else "[red]UNREACHABLE[/red]")
 
@@ -481,7 +491,8 @@ def report_default(
     suggest_savings: bool = typer.Option(False, "--suggest-savings", help="Show cost saving suggestions"),
 ):
     """View model performance reports."""
-    profiles = load_models_profile()
+    from src.memory.capability_store import reporting_profiles
+    profiles = reporting_profiles()
 
     if not profiles:
         console.print("[dim]No performance data yet. Run some tasks first.[/dim]")

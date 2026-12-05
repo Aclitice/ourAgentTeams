@@ -6,6 +6,8 @@ import json
 import os
 import re
 import time
+import shutil
+import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -13,8 +15,23 @@ from typing import Any
 import yaml
 
 _ROOT = Path(__file__).resolve().parent.parent
-CONFIG_DIR = _ROOT / "config"
-DATA_DIR = _ROOT / "data"
+_DEFAULT_HOME = _ROOT if (_ROOT / "pyproject.toml").is_file() and (_ROOT / "config").is_dir() else Path.home() / ".ouragentteams"
+HOME_DIR = Path(os.environ.get("OURAGENTTEAMS_HOME", _DEFAULT_HOME)).expanduser()
+CONFIG_DIR = HOME_DIR / "config"
+DATA_DIR = HOME_DIR / "data"
+
+
+def initialize_config():
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    for default in (Path(__file__).parent / "defaults").glob("*"):
+        destination = CONFIG_DIR / default.name
+        if default.is_file() and not destination.exists():
+            try:
+                with destination.open("xb") as out, default.open("rb") as source:
+                    shutil.copyfileobj(source, out)
+            except FileExistsError:
+                pass
+
 
 ENV_VAR_RE = re.compile(r"\$\{(\w+)\}")
 
@@ -56,6 +73,7 @@ class MonitorConfig:
 @dataclass
 class CostConfig:
     monthly_budget_usd: float = 20.0
+    eval_budget_usd: float = 5.0
     importance_threshold_local: int = 5
     importance_threshold_best: int = 8
 
@@ -77,6 +95,19 @@ class WorkerEntry:
     api_key: str | None = None
     strengths: list[str] = field(default_factory=list)
 
+    revision: str = "default"
+    roles: list[str] = field(default_factory=list)
+    max_context: int = 32768
+    price_input: float | None = None
+    price_output: float | None = None
+    key_env: str | None = None
+
+    @property
+    def version_id(self):
+        spec = [self.provider, self.model, self.revision, self.max_context, sorted(self.roles)]
+        return hashlib.sha256(json.dumps(spec).encode()).hexdigest()[:20]
+
+
 
 @dataclass
 class AppConfig:
@@ -96,27 +127,25 @@ class AppConfig:
 
 
 def _parse_workers(raw: dict) -> tuple[list[WorkerEntry], list[WorkerEntry]]:
-    local = [
-        WorkerEntry(
-            model=w["model"],
-            provider=w.get("provider", "ollama"),
-            strengths=w.get("strengths", []),
-        )
-        for w in (raw.get("local") or [])
-    ]
-    api = [
-        WorkerEntry(
-            model=w["model"],
-            provider=w.get("provider", "litellm"),
-            api_key=w.get("api_key"),
-            strengths=w.get("strengths", []),
-        )
-        for w in (raw.get("api") or [])
-    ]
+    def entries(group, provider):
+        result = []
+        for w in raw.get(group) or []:
+            values = {k: v for k, v in w.items() if k in WorkerEntry.__dataclass_fields__}
+            values.setdefault("provider", provider)
+            if values.get("key_env"):
+                values["api_key"] = os.environ.get(values["key_env"])
+            result.append(WorkerEntry(**values))
+        return result
+    local, api = entries("local", "ollama"), entries("api", "litellm")
+    names = [w.model for w in local + api]
+    if len(set(names)) != len(names):
+        raise ValueError("Each registered deployment needs a unique model name")
     return local, api
 
 
 def load_config(path: Path | None = None) -> AppConfig:
+    if path is None:
+        initialize_config()
     path = path or (CONFIG_DIR / "config.yaml")
     with open(path, "r", encoding="utf-8") as f:
         raw = yaml.safe_load(f)
@@ -126,7 +155,7 @@ def load_config(path: Path | None = None) -> AppConfig:
     leader = LeaderConfig(
         model=leader_raw.get("model", "qwen2.5:72b"),
         provider=leader_raw.get("provider", "ollama"),
-        ollama_base_url=leader_raw.get("ollama_base_url", "http://localhost:11434"),
+        ollama_base_url=os.environ.get("OLLAMA_BASE_URL") or leader_raw.get("ollama_base_url", "http://localhost:11434"),
         fallbacks=leader_raw.get("fallbacks", []),
         heartbeat_interval_s=leader_raw.get("heartbeat_interval_s", 5),
         watchdog_timeout_s=leader_raw.get("watchdog_timeout_s", 30),
@@ -143,6 +172,7 @@ def load_config(path: Path | None = None) -> AppConfig:
     priv_raw = raw.get("privacy", {})
     _default_entities = ["PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER", "CREDIT_CARD", "API_KEY", "PASSWORD"]
     privacy = PrivacyConfig(
+        mode=priv_raw.get("mode", "balanced"),
         enabled=priv_raw.get("enabled", True),
         entities=priv_raw.get("entities", _default_entities),
     )
@@ -181,6 +211,7 @@ def save_config(cfg: AppConfig, path: Path | None = None) -> None:
                         "model": w.model,
                         "provider": w.provider,
                         "strengths": w.strengths or None,
+                        **{k: getattr(w, k) for k in ("roles", "revision", "max_context", "price_input", "price_output", "key_env")},
                     }.items()
                     if v is not None
                 }
@@ -194,6 +225,7 @@ def save_config(cfg: AppConfig, path: Path | None = None) -> None:
                         "provider": w.provider,
                         # API keys must be set via environment variables, never saved to config
                         "strengths": w.strengths or None,
+                        **{k: getattr(w, k) for k in ("roles", "revision", "max_context", "price_input", "price_output", "key_env")},
                     }.items()
                     if v is not None
                 }
@@ -207,11 +239,13 @@ def save_config(cfg: AppConfig, path: Path | None = None) -> None:
         },
         "cost": {
             "monthly_budget_usd": cfg.cost.monthly_budget_usd,
+            "eval_budget_usd": cfg.cost.eval_budget_usd,
             "importance_threshold_local": cfg.cost.importance_threshold_local,
             "importance_threshold_best": cfg.cost.importance_threshold_best,
         },
         "privacy": {
             "enabled": cfg.privacy.enabled,
+            "mode": cfg.privacy.mode,
             "entities": cfg.privacy.entities,
         },
     }

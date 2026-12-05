@@ -30,8 +30,10 @@ from src.leader.query_router import classify, route, ClassifyResult
 from src.leader.task_planner import Subtask, TaskPlan, plan_task
 from src.memory.rag_engine import query as rag_query
 from src.memory.user_pref_selector import select_user_preferences
-from src.mcp.server import MCPToolRegistry
-from src.models.api_model import APIModelWorker
+from src.models.gateway import adapter
+from src.leader.roles import execute, tool_description
+import os
+import uuid
 from src.models.local_model import OllamaWorker
 
 # ── Constants ────────────────────────────────────────────────────────────────
@@ -94,14 +96,26 @@ def _handle_single(
 ) -> None:
     """Process one user turn in Single mode: classify → route → answer."""
 
-    cr: ClassifyResult = run_coro(classify(leader, line))
+    cr: ClassifyResult = run_coro(classify(leader, (_format_context(transcript)+"\n"+line).strip()))
+    if cr.action == "clarify" and cr.question:
+        _render_reply(cr.question)
+        transcript.extend([{"role":"user","content":line},{"role":"assistant","content":cr.question}])
+        _cap_transcript(transcript)
+        return
+    if cr.action == "team":
+        from src.cli.main import _progress_callback
+        _handle_team(line,transcript,cfg,leader,_run,_progress_callback)
+        return
 
     if cr.complexity == "complex":
         console.print(
             "[dim]此任务看起来较为复杂，你可以用 [bold]/team[/bold] 模式让整个团队协作完成。[/dim]"
         )
 
-    rr = route(cr, cfg)
+    trace = uuid.uuid4().hex
+    from src.leader.query_router import RouteResult
+    rr = (RouteResult(classify=cr) if cr.action=="chat" and not os.environ.get("OURAGENTTEAMS_WORKER")
+          else route(cr,cfg,trace=trace))
 
     if rr.hint:
         console.print(f"[yellow]{rr.hint}[/yellow]")
@@ -109,55 +123,44 @@ def _handle_single(
     messages: list[dict[str, str]] = [{"role": "system", "content": SINGLE_SYSTEM}]
 
     if cr.needs_tools:
-        mcp = MCPToolRegistry()
         rag_results = rag_query(line, n_results=3)
         rag_text = "\n".join(r["text"] for r in rag_results) if rag_results else ""
         extra = ""
         if rag_text:
             extra += f"\n\n【RAG 参考资料】\n{rag_text}"
-        extra += f"\n\n{mcp.get_tools_description()}"
+
         messages[0]["content"] += extra
 
     for m in transcript:
         messages.append(m)
     messages.append({"role": "user", "content": line})
 
-    chosen_worker = None
-    if rr.worker and not rr.is_fallback:
-        if rr.worker.model != leader.model:
-            if rr.worker.provider == "ollama":
-                chosen_worker = OllamaWorker(
-                    model=rr.worker.model,
-                    base_url=cfg.leader.ollama_base_url,
-                )
-            else:
-                chosen_worker = APIModelWorker(
-                    model=rr.worker.model,
-                    api_key=rr.worker.api_key,
-                )
-            if chosen_worker:
-                ok = run_coro(chosen_worker.ping())
-                if not ok:
-                    console.print(
-                        f"[yellow]路由模型 {rr.worker.model} 不可用，Leader 接管回答。[/yellow]"
-                    )
-                    chosen_worker = None
-
+    chosen_worker = adapter(cfg,rr.worker.model,trace) if rr.worker else None
+    if rr.is_fallback and os.environ.get("OURAGENTTEAMS_WORKER"):
+        console.print("[yellow]指定 Worker 不满足当前任务约束[/yellow]")
+        return
     worker_to_use = chosen_worker or leader
     model_label = worker_to_use.model
-
     with console.status(f"[bold green]{model_label} 思考中…", spinner="dots"):
         try:
-            resp = run_coro(worker_to_use.chat(messages))
+            resp = run_coro(execute(worker_to_use,cr.operation,messages,
+                            workspace=os.environ.get("OURAGENTTEAMS_WORKSPACE"),
+                            draft=os.environ.get("OURAGENTTEAMS_DRAFT")))
         except Exception as exc:
-            console.print(f"[red]调用 {model_label} 失败: {exc}[/red]")
-            return
+            if not chosen_worker or cr.needs_tools or os.environ.get("OURAGENTTEAMS_WORKER"):
+                console.print(f"[red]调用 {model_label} 失败: {exc}[/red]")
+                return
+            resp = run_coro(execute(leader,cr.operation,messages))
+            model_label = leader.model
 
     text = (resp.content or "").strip()
 
     if chosen_worker:
         console.print(f"[dim]( 由 [cyan]{model_label}[/cyan] 回答 )[/dim]")
 
+    from src.memory.evidence import Evidence
+    Evidence().event("single_outcome",trace,{"worker":model_label,"operation":cr.operation,"tokens":resp.total_tokens,"cost":resp.cost_usd})
+    console.print(f"[dim]trace: {trace}[/dim]")
     _render_reply(text)
 
     transcript.append({"role": "user", "content": line})
@@ -200,7 +203,7 @@ def _handle_team(
     user_profile = load_user_profile()
     rag_results = rag_query(initial_task, n_results=3)
     rag_context = "\n".join(r["text"] for r in rag_results) if rag_results else ""
-    mcp = MCPToolRegistry()
+    tools = tool_description(os.environ.get("OURAGENTTEAMS_WORKSPACE"),os.environ.get("OURAGENTTEAMS_DRAFT"))
 
     ctx = _format_context(transcript)
     task_with_ctx = (ctx + "\n\n" + initial_task) if ctx else initial_task
@@ -213,7 +216,7 @@ def _handle_team(
             worker_profiles=profiles,
             user_preferences=user_pref,
             rag_context=rag_context,
-            tool_context=mcp.get_tools_description(),
+            tool_context=tools,
         ))
 
     console.print(f"\n[bold]Analysis:[/bold] {plan.analysis}")
@@ -311,7 +314,7 @@ def _handle_team(
                 worker_profiles=profiles,
                 user_preferences=user_pref,
                 rag_context=rag_context,
-                tool_context=mcp.get_tools_description(),
+                tool_context=tools,
             ))
 
         console.print(f"\n[bold]Analysis:[/bold] {plan.analysis}")

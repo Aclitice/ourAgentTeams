@@ -104,8 +104,15 @@ class PrivacyGuard:
         else:
             spans = self._regex_fallback(text)
 
-        spans.sort(key=lambda s: s.start)
-        return spans
+        merged = []
+        for span in sorted(spans,key=lambda s:(s.start,-s.end)):
+            if merged and span.start < merged[-1].end:
+                previous = merged[-1]
+                previous.end = max(previous.end,span.end)
+                previous.text = text[previous.start:previous.end]
+            else:
+                merged.append(span)
+        return merged
 
     def sanitize(self, text: str) -> SanitizeResult:
         """Replace sensitive spans with unique placeholders; return a reversible map."""

@@ -20,7 +20,6 @@ REVIEW_PROMPT = """\
 ## 子任务信息
 标题: {title}
 描述: {description}
-执行模型: {model}
 
 ## 执行结果
 {result}
@@ -74,6 +73,8 @@ class ReviewResult:
     suggestions: str = ""
     summary: str = ""
     raw: str = ""
+    valid: bool = True
+    attempt_id: str | None = None
 
 
 @dataclass
@@ -104,32 +105,20 @@ async def review_subtask(
         result=subtask.result or "(no result)",
     )
 
-    resp = await leader.chat(
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.2,
-        max_tokens=1024,
-    )
-
-    try:
-        data = _extract_json(resp.content)
-    except (json.JSONDecodeError, IndexError):
-        return ReviewResult(
-            subtask_id=subtask.id,
-            quality_score=5.0,
-            passed=True,
-            summary="Leader 未能生成结构化 Review，默认通过",
-            raw=resp.content,
-        )
-
-    return ReviewResult(
-        subtask_id=subtask.id,
-        quality_score=float(data.get("quality_score", 5)),
-        passed=bool(data.get("passed", True)),
-        issues=data.get("issues", []),
-        suggestions=data.get("suggestions", ""),
-        summary=data.get("summary", ""),
-        raw=resp.content,
-    )
+    for _ in range(2):
+        resp = await leader.chat(messages=[{"role": "user", "content": prompt}],
+                                 temperature=0.2, max_tokens=1024)
+        try:
+            data = _extract_json(resp.content)
+            score, passed = data["quality_score"], data["passed"]
+            if type(score) not in (int, float) or not 1 <= score <= 10 or type(passed) is not bool:
+                raise ValueError("invalid score or verdict")
+            return ReviewResult(subtask.id, float(score), passed,
+                                suggestions=str(data.get("suggestions", "")),
+                                issues=data.get("issues", []), summary=str(data.get("summary", "")))
+        except (ValueError, KeyError, TypeError, IndexError):
+            continue
+    return ReviewResult(subtask.id, 0.0, False, valid=False, summary="评审格式错误，无法判分")
 
 
 async def integrate_results(

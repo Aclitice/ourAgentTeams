@@ -1,5 +1,7 @@
 # ourAgentTeams
 
+**0.2** · [Worker evaluation, evidence routing and release guide (Chinese)](docs/evidence-release.md). Start with `ouragentteams eval --help`.
+
 My blog : [https://aclitice.com](https://aclitice.com)
 
 **Run a local AI “team” from your terminal**  

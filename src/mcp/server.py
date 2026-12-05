@@ -62,13 +62,6 @@ class MCPToolRegistry:
             },
             handler=self._search_files,
         ))
-        self.register(ToolDefinition(
-            name="run_command",
-            description="执行一条 shell 命令并返回输出（限时30秒）",
-            parameters={"command": {"type": "string", "description": "Shell 命令"}},
-            handler=self._run_command,
-        ))
-
     def register(self, tool: ToolDefinition) -> None:
         self._tools[tool.name] = tool
 
@@ -132,7 +125,7 @@ class MCPToolRegistry:
             return f"Not a directory: {directory}"
         results: list[str] = []
         for fp in p.rglob("*"):
-            if fp.is_file() and fp.stat().st_size < 1_000_000:
+            if not fp.is_symlink() and not any(p.startswith(".") for p in fp.relative_to(self._workspace).parts) and fp.is_file() and fp.stat().st_size < 1_000_000:
                 try:
                     content = fp.read_text(encoding="utf-8", errors="ignore")
                     for i, line in enumerate(content.splitlines(), 1):
@@ -145,22 +138,6 @@ class MCPToolRegistry:
                     continue
         return "\n".join(results) or "No matches found"
 
-    def _run_command(self, command: str) -> str:
-        try:
-            import shlex
-            result = subprocess.run(
-                shlex.split(command), capture_output=True, text=True,
-                timeout=30, cwd=str(self._workspace),
-            )
-            output = result.stdout + result.stderr
-            return output[:20_000] or "(no output)"
-        except subprocess.TimeoutExpired:
-            return "Error: command timed out (30s limit)"
-        except Exception as e:
-            return f"Error: {e}"
-
     def _resolve(self, path: str) -> Path:
-        p = Path(path)
-        if p.is_absolute():
-            return p
-        return self._workspace / p
+        from src.leader.roles import confined
+        return confined(self._workspace.resolve(),path)
