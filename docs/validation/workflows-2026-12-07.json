@@ -1,0 +1,685 @@
+{
+  "date": "2026-12-07",
+  "platform": "macOS arm64",
+  "python": "3.11.5",
+  "offline_tests": {
+    "passed": 196,
+    "elapsed_seconds": 22.0
+  },
+  "browser": {
+    "session": "sess_20261207_000759_d1425a",
+    "calls": 13,
+    "state": "delivered",
+    "model": "qwen3.5:4b",
+    "template_version": 2,
+    "latest_template_version": 3,
+    "dragged_node": true,
+    "dragged_connection": true,
+    "palette_drop": true,
+    "cycle_rejected": true,
+    "download_event": "Browser tool timed out; download completion not verified"
+  },
+  "installed_runtime": {
+    "leader": "qwen3.5:4b",
+    "writer": "gemma4:e2b",
+    "local_only": true,
+    "paused": {
+      "session_id": "sess_20261207_003637_3f27ec",
+      "original_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+      "state": "paused",
+      "workspace": "/private/tmp/oat-workflow-qualification-v2/home/data/workspaces/first-task-8aaeeb88",
+      "draft": "release.md",
+      "leader_model": "qwen3.5:4b",
+      "subtasks": [
+        {
+          "id": "read",
+          "title": "读取事实",
+          "description": "调用 read_file 读取 facts.txt，逐条提取事实及对应提交号。只返回事实，不写文件。",
+          "importance": 5,
+          "required_skills": [],
+          "depends_on": [],
+          "estimated_tokens": 2000,
+          "assigned_model": "qwen3.5:4b",
+          "status": "completed",
+          "result": "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。",
+          "operation": "research"
+        },
+        {
+          "id": "write",
+          "title": "撰写发布说明",
+          "description": "根据上游读取的两条事实，写两条简洁中文发布说明，保留提交号。只输出发布说明，不写文件。",
+          "importance": 5,
+          "required_skills": [],
+          "depends_on": [
+            "read"
+          ],
+          "estimated_tokens": 2000,
+          "assigned_model": "gemma4:e2b",
+          "status": "pending",
+          "result": null,
+          "operation": "writing"
+        },
+        {
+          "id": "deliver",
+          "title": "交付文件",
+          "description": "将上游发布说明写入本轮授权的交付文件。保留 abc123 和 def456，不超过 6 行。必须调用 write_draft 实际生成文件。",
+          "importance": 5,
+          "required_skills": [],
+          "depends_on": [
+            "write"
+          ],
+          "estimated_tokens": 2000,
+          "assigned_model": "qwen3.5:4b",
+          "status": "pending",
+          "result": null,
+          "operation": "changelog"
+        }
+      ],
+      "output": "",
+      "cost_used_usd": 0.0,
+      "reviews": [
+        {
+          "subtask_id": "read",
+          "quality_score": 8.0,
+          "passed": true,
+          "issues": [],
+          "suggestions": "",
+          "summary": "任务执行准确完整，格式清晰符合预期",
+          "raw": "",
+          "valid": true,
+          "attempt_id": "c1c399e2d0d349138657d2ed58a19f85"
+        }
+      ],
+      "stats": {
+        "read": {
+          "attempt": "c1c399e2d0d349138657d2ed58a19f85",
+          "tokens_used": 1178.0,
+          "elapsed_s": 6.37,
+          "cost_usd": 0.0
+        },
+        "write": {
+          "attempt": "aae718fc224e47269a2743050a5e46f7"
+        }
+      },
+      "project": "workflow-acceptance",
+      "goal": {
+        "round": 1,
+        "calls": 6,
+        "max_calls": 60,
+        "max_rounds": 1,
+        "remaining_seconds": 875.5875308513641,
+        "question": "",
+        "reason": "",
+        "history": [],
+        "contract": {
+          "criteria": [
+            "草稿保留 abc123 和 def456 两个提交号。",
+            "仅依据 facts.txt 的两条事实写中文发布说明。"
+          ],
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123"
+            },
+            {
+              "kind": "contains",
+              "value": "def456"
+            },
+            {
+              "kind": "max_lines",
+              "value": 6
+            }
+          ],
+          "required_inputs": {
+            "audience": "这份发布说明面向谁？"
+          }
+        },
+        "inputs": {
+          "audience": "项目使用者；简洁中文说明。"
+        },
+        "answers": [],
+        "workflow": {
+          "id": "wf_a0fb8c51d593",
+          "version": 1,
+          "definition": {
+            "name": "发布说明 · 读取、撰写、写入",
+            "task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+            "acceptance": {
+              "criteria": [
+                "草稿保留 abc123 和 def456 两个提交号。",
+                "仅依据 facts.txt 的两条事实写中文发布说明。"
+              ],
+              "checks": [
+                {
+                  "kind": "contains",
+                  "value": "abc123"
+                },
+                {
+                  "kind": "contains",
+                  "value": "def456"
+                },
+                {
+                  "kind": "max_lines",
+                  "value": 6
+                }
+              ],
+              "required_inputs": {
+                "audience": "这份发布说明面向谁？"
+              }
+            },
+            "nodes": [
+              {
+                "id": "read",
+                "title": "读取事实",
+                "operation": "research",
+                "description": "调用 read_file 读取 facts.txt，逐条提取事实及对应提交号。只返回事实，不写文件。",
+                "depends_on": [],
+                "x": 40,
+                "y": 256,
+                "acceptance": {
+                  "criteria": [],
+                  "checks": [
+                    {
+                      "kind": "contains",
+                      "value": "abc123"
+                    },
+                    {
+                      "kind": "contains",
+                      "value": "def456"
+                    }
+                  ],
+                  "required_inputs": {}
+                },
+                "worker": "qwen3.5:4b"
+              },
+              {
+                "id": "write",
+                "title": "撰写发布说明",
+                "operation": "writing",
+                "description": "根据上游读取的两条事实，写两条简洁中文发布说明，保留提交号。只输出发布说明，不写文件。",
+                "depends_on": [
+                  "read"
+                ],
+                "x": 335,
+                "y": 80,
+                "acceptance": {
+                  "checks": [
+                    {
+                      "kind": "contains",
+                      "value": "abc123"
+                    },
+                    {
+                      "kind": "contains",
+                      "value": "def456"
+                    }
+                  ],
+                  "criteria": [
+                    "仅使用上游材料的两条事实，不添加新事实。"
+                  ],
+                  "required_inputs": {}
+                },
+                "worker": "gemma4:e2b"
+              },
+              {
+                "id": "deliver",
+                "title": "交付文件",
+                "operation": "changelog",
+                "description": "将上游发布说明写入本轮授权的交付文件。保留 abc123 和 def456，不超过 6 行。必须调用 write_draft 实际生成文件。",
+                "depends_on": [
+                  "write"
+                ],
+                "x": 635,
+                "y": 80,
+                "acceptance": {
+                  "checks": [
+                    {
+                      "kind": "contains",
+                      "value": "abc123"
+                    },
+                    {
+                      "kind": "contains",
+                      "value": "def456"
+                    },
+                    {
+                      "kind": "max_lines",
+                      "value": 6
+                    }
+                  ],
+                  "required_inputs": {}
+                },
+                "worker": "qwen3.5:4b"
+              }
+            ]
+          },
+          "digest": "33d9cc84493c7fa2b23c95ee"
+        },
+        "node_verdicts": {
+          "read": {
+            "passed": true,
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123",
+                "passed": true
+              },
+              {
+                "kind": "contains",
+                "value": "def456",
+                "passed": true
+              }
+            ],
+            "criteria": {}
+          }
+        },
+        "errors": null
+      },
+      "notices": [
+        "纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。"
+      ],
+      "artifact": null
+    },
+    "delivered": {
+      "session_id": "sess_20261207_003637_3f27ec",
+      "original_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+      "state": "delivered",
+      "workspace": "/private/tmp/oat-workflow-qualification-v2/home/data/workspaces/first-task-8aaeeb88",
+      "draft": "release.md",
+      "leader_model": "qwen3.5:4b",
+      "subtasks": [
+        {
+          "id": "read",
+          "title": "读取事实",
+          "description": "调用 read_file 读取 facts.txt，逐条提取事实及对应提交号。只返回事实，不写文件。",
+          "importance": 5,
+          "required_skills": [],
+          "depends_on": [],
+          "estimated_tokens": 2000,
+          "assigned_model": "qwen3.5:4b",
+          "status": "completed",
+          "result": "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。",
+          "operation": "research"
+        },
+        {
+          "id": "write",
+          "title": "撰写发布说明",
+          "description": "根据上游读取的两条事实，写两条简洁中文发布说明，保留提交号。只输出发布说明，不写文件。",
+          "importance": 5,
+          "required_skills": [],
+          "depends_on": [
+            "read"
+          ],
+          "estimated_tokens": 2000,
+          "assigned_model": "gemma4:e2b",
+          "status": "completed",
+          "result": "修复预算重复预留。提交号：abc123\n新增项目偏好隔离。提交号：def456",
+          "operation": "writing"
+        },
+        {
+          "id": "deliver",
+          "title": "交付文件",
+          "description": "将上游发布说明写入本轮授权的交付文件。保留 abc123 和 def456，不超过 6 行。必须调用 write_draft 实际生成文件。",
+          "importance": 5,
+          "required_skills": [],
+          "depends_on": [
+            "write"
+          ],
+          "estimated_tokens": 2000,
+          "assigned_model": "qwen3.5:4b",
+          "status": "completed",
+          "result": "发布说明已写入 release.md，包含修复预算重复预留（abc123）和新增项目偏好隔离（def456）。",
+          "operation": "changelog"
+        }
+      ],
+      "output": "修复预算重复预留。\n提交号：abc123\n新增项目偏好隔离。\n提交号：def456\n\n已核验文件：/private/tmp/oat-workflow-qualification-v2/home/data/workspaces/first-task-8aaeeb88/release.md",
+      "cost_used_usd": 0.0,
+      "reviews": [
+        {
+          "subtask_id": "read",
+          "quality_score": 8.0,
+          "passed": true,
+          "issues": [],
+          "suggestions": "",
+          "summary": "任务执行准确完整，格式清晰符合预期",
+          "raw": "",
+          "valid": true,
+          "attempt_id": "c1c399e2d0d349138657d2ed58a19f85"
+        },
+        {
+          "subtask_id": "write",
+          "quality_score": 8.0,
+          "passed": true,
+          "issues": [],
+          "suggestions": "",
+          "summary": "发布说明准确简洁地覆盖了所有提交内容",
+          "raw": "",
+          "valid": true,
+          "attempt_id": "ca01e58883c44013a301df9b3bba92dd"
+        },
+        {
+          "subtask_id": "deliver",
+          "quality_score": 8.0,
+          "passed": true,
+          "issues": [],
+          "suggestions": "",
+          "summary": "任务执行准确且完整，符合所有约束条件",
+          "raw": "",
+          "valid": true,
+          "attempt_id": "e909e219d929422290e5926e00304f6e"
+        }
+      ],
+      "stats": {
+        "read": {
+          "attempt": "c1c399e2d0d349138657d2ed58a19f85",
+          "tokens_used": 1178.0,
+          "elapsed_s": 6.37,
+          "cost_usd": 0.0
+        },
+        "write": {
+          "attempt": "ca01e58883c44013a301df9b3bba92dd",
+          "tokens_used": 559.0,
+          "elapsed_s": 15.18,
+          "cost_usd": 0.0
+        },
+        "deliver": {
+          "attempt": "e909e219d929422290e5926e00304f6e",
+          "tokens_used": 2332.0,
+          "elapsed_s": 10.54,
+          "cost_usd": 0.0
+        }
+      },
+      "project": "workflow-acceptance",
+      "goal": {
+        "round": 1,
+        "calls": 16,
+        "max_calls": 60,
+        "max_rounds": 1,
+        "remaining_seconds": 817.5300676822662,
+        "question": "",
+        "reason": "",
+        "history": [
+          {
+            "round": 1,
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123",
+                "passed": true
+              },
+              {
+                "kind": "contains",
+                "value": "def456",
+                "passed": true
+              },
+              {
+                "kind": "max_lines",
+                "value": 6,
+                "passed": true
+              }
+            ],
+            "artifact": {
+              "path": "/private/tmp/oat-workflow-qualification-v2/home/data/workspaces/first-task-8aaeeb88/release.md",
+              "digest": "f60cd2d63e52fd6f871fedb5",
+              "bytes": 93
+            },
+            "model_assessment": {
+              "passed": true,
+              "unmet": [],
+              "evidence": [
+                "\"修复预算重复预留。\n提交号：abc123\n新增项目偏好隔离。\n提交号：def456\"",
+                "交付内容完全基于 tool_observations 中 facts.txt 读取的两条事实（\"abc123: 修复预算重复预留。\"和\"def456: 新增项目偏好隔离。\")，并使用了简洁中文进行发布说明的撰写。"
+              ],
+              "question": "",
+              "criteria": {
+                "c0": "草稿保留 abc123 和 def456 两个提交号。",
+                "c1": "仅依据 facts.txt 的两条事实写中文发布说明。"
+              },
+              "results": {
+                "c0": {
+                  "passed": true,
+                  "evidence": "\"修复预算重复预留。\n提交号：abc123\n新增项目偏好隔离。\n提交号：def456\""
+                },
+                "c1": {
+                  "passed": true,
+                  "evidence": "交付内容完全基于 tool_observations 中 facts.txt 读取的两条事实（\"abc123: 修复预算重复预留。\"和\"def456: 新增项目偏好隔离。\")，并使用了简洁中文进行发布说明的撰写。"
+                }
+              }
+            },
+            "passed": true,
+            "unmet": [],
+            "question": "",
+            "output_digest": "f60cd2d63e52fd6f871fedb5",
+            "draft": "release.md"
+          }
+        ],
+        "contract": {
+          "criteria": [
+            "草稿保留 abc123 和 def456 两个提交号。",
+            "仅依据 facts.txt 的两条事实写中文发布说明。"
+          ],
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123"
+            },
+            {
+              "kind": "contains",
+              "value": "def456"
+            },
+            {
+              "kind": "max_lines",
+              "value": 6
+            }
+          ],
+          "required_inputs": {
+            "audience": "这份发布说明面向谁？"
+          }
+        },
+        "inputs": {
+          "audience": "项目使用者；简洁中文说明。"
+        },
+        "answers": [],
+        "workflow": {
+          "id": "wf_a0fb8c51d593",
+          "version": 1,
+          "definition": {
+            "name": "发布说明 · 读取、撰写、写入",
+            "task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+            "acceptance": {
+              "criteria": [
+                "草稿保留 abc123 和 def456 两个提交号。",
+                "仅依据 facts.txt 的两条事实写中文发布说明。"
+              ],
+              "checks": [
+                {
+                  "kind": "contains",
+                  "value": "abc123"
+                },
+                {
+                  "kind": "contains",
+                  "value": "def456"
+                },
+                {
+                  "kind": "max_lines",
+                  "value": 6
+                }
+              ],
+              "required_inputs": {
+                "audience": "这份发布说明面向谁？"
+              }
+            },
+            "nodes": [
+              {
+                "id": "read",
+                "title": "读取事实",
+                "operation": "research",
+                "description": "调用 read_file 读取 facts.txt，逐条提取事实及对应提交号。只返回事实，不写文件。",
+                "depends_on": [],
+                "x": 40,
+                "y": 256,
+                "acceptance": {
+                  "criteria": [],
+                  "checks": [
+                    {
+                      "kind": "contains",
+                      "value": "abc123"
+                    },
+                    {
+                      "kind": "contains",
+                      "value": "def456"
+                    }
+                  ],
+                  "required_inputs": {}
+                },
+                "worker": "qwen3.5:4b"
+              },
+              {
+                "id": "write",
+                "title": "撰写发布说明",
+                "operation": "writing",
+                "description": "根据上游读取的两条事实，写两条简洁中文发布说明，保留提交号。只输出发布说明，不写文件。",
+                "depends_on": [
+                  "read"
+                ],
+                "x": 335,
+                "y": 80,
+                "acceptance": {
+                  "checks": [
+                    {
+                      "kind": "contains",
+                      "value": "abc123"
+                    },
+                    {
+                      "kind": "contains",
+                      "value": "def456"
+                    }
+                  ],
+                  "criteria": [
+                    "仅使用上游材料的两条事实，不添加新事实。"
+                  ],
+                  "required_inputs": {}
+                },
+                "worker": "gemma4:e2b"
+              },
+              {
+                "id": "deliver",
+                "title": "交付文件",
+                "operation": "changelog",
+                "description": "将上游发布说明写入本轮授权的交付文件。保留 abc123 和 def456，不超过 6 行。必须调用 write_draft 实际生成文件。",
+                "depends_on": [
+                  "write"
+                ],
+                "x": 635,
+                "y": 80,
+                "acceptance": {
+                  "checks": [
+                    {
+                      "kind": "contains",
+                      "value": "abc123"
+                    },
+                    {
+                      "kind": "contains",
+                      "value": "def456"
+                    },
+                    {
+                      "kind": "max_lines",
+                      "value": 6
+                    }
+                  ],
+                  "required_inputs": {}
+                },
+                "worker": "qwen3.5:4b"
+              }
+            ]
+          },
+          "digest": "33d9cc84493c7fa2b23c95ee"
+        },
+        "node_verdicts": {
+          "read": {
+            "passed": true,
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123",
+                "passed": true
+              },
+              {
+                "kind": "contains",
+                "value": "def456",
+                "passed": true
+              }
+            ],
+            "criteria": {}
+          },
+          "write": {
+            "passed": true,
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123",
+                "passed": true
+              },
+              {
+                "kind": "contains",
+                "value": "def456",
+                "passed": true
+              }
+            ],
+            "criteria": {
+              "c0": {
+                "passed": true,
+                "evidence": "输出中的两条发布说明分别对应上游材料中提交号 abc123（“修复预算重复预留”）和 def456（“新增项目偏好隔离”），且未添加任何新事实或额外信息。",
+                "requirement": "仅使用上游材料的两条事实，不添加新事实。"
+              }
+            }
+          },
+          "deliver": {
+            "passed": true,
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123",
+                "passed": true
+              },
+              {
+                "kind": "contains",
+                "value": "def456",
+                "passed": true
+              },
+              {
+                "kind": "max_lines",
+                "value": 6,
+                "passed": true
+              }
+            ],
+            "criteria": {}
+          }
+        },
+        "errors": null
+      },
+      "notices": [
+        "纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。",
+        "首次运行：尚无已发布能力快照，仅按角色与显式文件授权执行；质量尚未验证。"
+      ],
+      "artifact": {
+        "path": "/private/tmp/oat-workflow-qualification-v2/home/data/workspaces/first-task-8aaeeb88/release.md",
+        "digest": "f60cd2d63e52fd6f871fedb5",
+        "bytes": 93,
+        "content": "修复预算重复预留。\n提交号：abc123\n新增项目偏好隔离。\n提交号：def456",
+        "verified": true
+      }
+    },
+    "repeat_no_new_calls": true,
+    "artifact_sha256": "3fc1016b029c104e038b0d63582a127a2e2b828f294bad6e2facb98f46fd9581",
+    "read_attempt_unchanged": true
+  },
+  "previous_real_failures": [
+    {
+      "session": "sess_20261207_000142_7420f3",
+      "reason": "Ollama rejected maxLength=4000 grammar; removed grammar length limit, kept application length check."
+    },
+    {
+      "session": "sess_20261207_003218_a1eeff",
+      "reason": "Actual written file omitted commit IDs; acceptance blocked. Added bounded pre-write objective feedback without relaxing requirements."
+    }
+  ]
+}

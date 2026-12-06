@@ -46,3 +46,5 @@ File tools require explicit workspace and draft authorization.
 [Setup and model configuration](https://github.com/Aclitice/ourAgentTeams/blob/feature/evidence-driven-team/docs/getting-started.md)
 · [Issues](https://github.com/Aclitice/ourAgentTeams/issues)
 · [Source](https://github.com/Aclitice/ourAgentTeams)
+
+The local Web workbench also supports drag-and-drop workflow nodes, dependencies, Worker selection, acceptance checks and versioned templates. See the [visual workflow guide](https://github.com/Aclitice/ourAgentTeams/blob/feature/evidence-driven-team/docs/visual-workflows.md).

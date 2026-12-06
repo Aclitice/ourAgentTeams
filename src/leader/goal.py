@@ -229,6 +229,8 @@ class GoalRunner:
                 "output_digest": fingerprint(text), "draft": self.o.draft}
 
     async def replan(self):
+        if self.g.get("workflow"):
+            raise ValueError("固定工作流不能自动改写节点；请修改模板后创建新运行")
         from src.leader.delivery import next_draft
         from src.leader.dependency_validator import validate_dependencies, DependencyCycleError, DependencyValidationError
         if self.g["round"] >= self.g["max_rounds"]:
@@ -352,6 +354,8 @@ class GoalRunner:
                         self.save()
                         await self.o._record_to_memory()
                         return self.o.integration
+                    if g.get("workflow"):
+                        return self._stop("blocked", "工作流验收未通过；请查看节点记录，修改模板后重新运行。" + "；".join(verdict["unmet"]))
                     if verdict["question"]:
                         g["after_input"] = "replan"
                         g["question"] = verdict["question"]

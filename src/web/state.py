@@ -47,7 +47,7 @@ def session_view(session):
     goal = snap.goal or {}
     result = {k:getattr(snap, k) for k in ('session_id','original_task','state','workspace','draft','leader_model',
         'subtasks','output','cost_used_usd','reviews','stats','project')}
-    result['goal'] = {k:goal.get(k) for k in ('round','calls','max_calls','max_rounds','remaining_seconds','question','reason','history','contract','inputs','answers')}
+    result['goal'] = {k:goal.get(k) for k in ('round','calls','max_calls','max_rounds','remaining_seconds','question','reason','history','contract','inputs','answers','workflow','node_verdicts','errors')}
     result['notices'] = []
     for path in (config.DATA_DIR/'web'/'jobs').glob('*/state.json'):
         job=read(path,{})

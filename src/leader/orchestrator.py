@@ -413,7 +413,8 @@ class Orchestrator:
         3. Maintain proper task state transitions
         """
         complete = {s.id for s in subtasks if s.status == "completed"
-                    and any(r.subtask_id==s.id and r.passed for r in self.reviews)}
+                    and any(r.subtask_id==s.id and r.passed for r in self.reviews)
+                    and (not (self.goal or {}).get("workflow") or self.goal.get("node_verdicts", {}).get(s.id, {}).get("passed"))}
         pending = [s for s in subtasks if s.id not in complete and s.status != "failed"]
         self._snapshot().save()
         gate = asyncio.Semaphore(4)
@@ -435,9 +436,26 @@ class Orchestrator:
                         "model":st.assigned_model,"score":review.quality_score if review.valid else None,
                         "passed":review.passed})
                     await self._emit("review",{"subtask_id":st.id,"score":review.quality_score,"passed":review.passed})
+                    if review.passed and (self.goal or {}).get("workflow"):
+                        from src.leader.workflows import check_node
+                        try:
+                            verdict = await check_node(self, st)
+                            if not verdict['passed']:
+                                st.status = 'failed'
+                                self.goal.setdefault('errors', {})[st.id] = {'kind': 'NodeAcceptance', 'reason': '节点验收未通过'}
+                            else:
+                                self.goal.get('errors', {}).pop(st.id, None)
+                        except GoalStopped:
+                            raise
+                        except Exception as exc:
+                            st.status = 'failed'
+                            self.goal.setdefault('errors', {})[st.id] = {'kind': 'NodeAcceptance', 'reason': str(exc)}
+                        self._snapshot().save()
                     if review.passed:
                         break
                     st.status = "failed"
+                    if (self.goal or {}).get("workflow"):
+                        self.goal.setdefault("errors", {})[st.id] = {"kind": "ReviewFailed", "reason": review.suggestions or review.summary or "节点未通过评审"}
                     if not review.valid or iteration or self.draft:
                         break
                 self._snapshot().save()
@@ -448,6 +466,8 @@ class Orchestrator:
             if not ready:
                 for s in pending:
                     s.status = "failed"
+                    if self.goal:
+                        self.goal.setdefault("errors", {})[s.id] = {"kind": "DependencyBlocked", "reason": "依赖未完成或未通过验收：" + ", ".join(d for d in s.depends_on if d not in complete)}
                 self._snapshot().save()
                 break
             tasks = [asyncio.create_task(checked(st)) for st in ready]
@@ -498,6 +518,9 @@ class Orchestrator:
             prompt += "\n前次输出: " + subtask.result + "\n修订要求: " + previous.suggestions
         if self.goal:
             prompt += "\n当前唯一子任务（不要完成下游步骤）：" + subtask.description
+        if (self.goal or {}).get("workflow"):
+            node = next(n for n in self.goal['workflow']['definition']['nodes'] if n['id'] == subtask.id)
+            prompt += "\n当前节点必须满足的验收条件：" + json.dumps(node['acceptance'], ensure_ascii=False)
         retries = 0
         max_retries = self.cfg.monitor.max_retries
 
@@ -507,6 +530,9 @@ class Orchestrator:
             self._runtime_stats[subtask.id]={"attempt":attempt}
             try:
                 from src.leader.policy import enforce_write_gate, routing_notice
+                if (self.goal or {}).get("workflow"):
+                    from src.leader.workflows import check_deployment
+                    check_deployment(self, subtask)
                 entry = next(w for w in self.cfg.all_workers if w.model == model_name)
                 enforce_write_gate(self.evidence, self.run_project, subtask.operation, entry, self.session_id)
                 notice = routing_notice(self.evidence, self.run_project, subtask.operation, entry)
@@ -523,6 +549,8 @@ class Orchestrator:
                         await asyncio.sleep(max(self.cfg.monitor.heartbeat_interval_s / 2, 1))
 
                 heartbeat_task = asyncio.create_task(_heartbeat_loop())
+                subtask.status = "running"
+                self._snapshot().save()
                 await self._emit("subtask_start", {
                     "subtask_id": subtask.id, "model": model_name, "retry": retries,
                 })
@@ -600,7 +628,7 @@ class Orchestrator:
                     "error": str(exc), "retry": retries,
                 })
 
-                if retries > max_retries:
+                if retries > max_retries or (self.goal or {}).get("worker_pins", {}).get(subtask.id):
                     break
 
                 # Failover: switch to alternative worker
@@ -645,6 +673,15 @@ class Orchestrator:
         content = args.get("content")
         if path != confined(root, self.draft) or not isinstance(content, str) or not content or len(content.encode()) > 128000:
             raise ValueError("Invalid write intent")
+        if self.goal.get('workflow'):
+            from src.leader.goal import objective_checks
+            node = next(n for n in self.goal['workflow']['definition']['nodes'] if n['id'] == subtask.id)
+            checks = node['acceptance']['checks'] + self.goal['contract']['checks']
+            failed = [c for c in objective_checks(content, checks) if not c['passed']]
+            if failed:
+                reason = '拟写入内容未满足验收条件，尚未写入：' + json.dumps(failed, ensure_ascii=False)
+                self.evidence.event('workflow_write_rejected', self.session_id, {'node': subtask.id, 'checks': failed})
+                raise ValueError(reason)
         if path.exists() and path.read_text(encoding="utf-8") != content:
             raise ValueError("Draft already exists with different contents")
         self.goal["tools"][subtask.id] = {"attempt": attempt, "path": self.draft,

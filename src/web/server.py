@@ -206,10 +206,18 @@ class Handler(BaseHTTPRequestHandler):
         path=urlsplit(self.path).path
         if not self.allowed(path.startswith('/api/')): return
         try:
+            if path=='/api/workflows':
+                from src.web.workflow_store import listing
+                self.respond(200, listing()); return
+            if path.startswith('/api/workflows/'):
+                from src.web.workflow_store import get
+                parts = path.split('/')
+                if len(parts) != 5: raise ValueError('无效模板路径')
+                self.respond(200, get(parts[3], int(parts[4]))); return
             if path=='/api/state': self.respond(200,self.server.view()); return
             if path.startswith('/api/sessions/'):
                 self.respond(200,session_view(path.removeprefix('/api/sessions/'))); return
-            assets={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
+            assets={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/workflow.js':('workflow.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8')}
             if path in assets:
                 name,kind=assets[path]
                 self.respond(200,(Path(__file__).parent/'static'/name).read_bytes(),kind); return
@@ -229,6 +237,9 @@ class Handler(BaseHTTPRequestHandler):
             action=path.removeprefix('/api/')
             if path!='/api/'+action: raise ValueError('未知接口')
             validate(action,data)
+            if action=='workflow_save':
+                from src.web.workflow_store import save
+                self.respond(200, save(data['definition'], data.get('template'), data.get('base_version'))); return
             if action=='pause': self.respond(200,self.server.jobs.pause(data['job'])); return
             if action=='discover':
                 self.respond(200,self.discover(data)); return
@@ -243,7 +254,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.respond(202,self.server.jobs.submit(action,data))
         except Busy as exc: self.respond(409,{'error':str(exc)})
-        except (ValueError,TypeError): self.respond(400,{'error':'请求未接受：请检查字段、配置、服务地址或是否有操作正在运行。'})
+        except (ValueError,TypeError) as exc:
+            message = str(exc) if urlsplit(self.path).path in {'/api/workflow_save','/api/workflow_run'} else '请求未接受：请检查字段、配置、服务地址或是否有操作正在运行。'
+            self.respond(400,{'error':message})
         except Exception: self.respond(500,{'error':'操作未完成，请检查本机配置与数据目录权限'})
 
     def discover(self,data):

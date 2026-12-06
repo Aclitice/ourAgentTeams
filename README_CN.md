@@ -99,13 +99,17 @@ ouragentteams doctor
 
 以上 MODEL/URL 等为占位符。[完整命令与分工示例](docs/first-task.md) · [模型、配置和工具参考](docs/getting-started.md)
 
+## 拖拽工作流
+
+在本机 Web 工作台拖放节点、连线依赖、选择 Worker，并设置节点与整体验收。模板按版本保存，复用已有引擎执行，画布展示真实进度并支持检查点恢复。[操作指南](docs/visual-workflows.md)。
+
 ## 目前验证到哪里
 
-181 项离线回归通过；Linux/macOS/Windows 独立安装与容器 CI 已通过。本机 Ollama + qwen3.5:4b 已验证初始化、真实文件交付和中断恢复。Windows/Linux 的真实模型任务、付费云 API 尚未逐一实测。
+196 项离线回归通过；Linux/macOS/Windows 独立安装与容器 CI 已通过。本机 Ollama + qwen3.5:4b 已验证初始化、真实文件交付和中断恢复。Windows/Linux 的真实模型任务、付费云 API 尚未逐一实测。
 
 这是 Beta：连接成功不代表任意任务都可靠。单次示例验证不会发布模型能力分数；路由证据按项目、操作、部署版本区分，写入仍受工具授权和已发布质量门槛约束。
 
-[验收记录](docs/validation-web-2026-12-06.md) · [Worker 评测与证据发布](docs/evidence-release.md) · [目标循环与恢复](docs/goal-execution.md) · [PyPI 发布准备](docs/publishing.md)
+[验收记录](docs/validation-workflows-2026-12-07.md) · [Worker 评测与证据发布](docs/evidence-release.md) · [目标循环与恢复](docs/goal-execution.md) · [PyPI 发布准备](docs/publishing.md)
 
 ---
 

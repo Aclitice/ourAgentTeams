@@ -27,7 +27,10 @@ SCHEMAS = {
     "resume": {"session":S(100), "answer":S(10000), "inputs":{"type":"object","additionalProperties":S(10000)}},
     "sample": {}, "pause": {"job":S(100)},
 }
-REQUIRED = {"model_save":["model","provider"], "model_remove":["model"], "team_save":["leader","budget","privacy","timeout"],
+SCHEMAS["workflow_save"] = {"definition": {"type": "object"}, "template": S(100), "base_version": {"type": "integer", "minimum": 1}}
+SCHEMAS["workflow_run"] = {k: v for k, v in SCHEMAS["task"].items() if k not in {"task", "acceptance", "max_rounds"}}
+SCHEMAS["workflow_run"].update(template=S(100), version={"type": "integer", "minimum": 1})
+REQUIRED = {"workflow_save": ["definition"], "workflow_run": ["template", "version"], "model_save":["model","provider"], "model_remove":["model"], "team_save":["leader","budget","privacy","timeout"],
             "task":["task"], "resume":["session"], "pause":["job"]}
 
 
@@ -39,6 +42,9 @@ def validate(action, data):
             "required":REQUIRED.get(action, []), "additionalProperties":False})
     except jsonschema.ValidationError:
         raise ValueError("请求字段或取值不正确") from None
+    if action == "workflow_save":
+        from src.leader.workflows import validate_definition
+        validate_definition(data["definition"])
     if action == "task":
         from src.leader.goal import contract
         contract(data.get("acceptance"))

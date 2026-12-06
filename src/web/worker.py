@@ -89,7 +89,12 @@ async def execute(action, data, directory, state):
         raise ValueError('请先完成初始化')
     cfg=config.load_config()
     validate_config(cfg)
-    if action in {'task','resume'}:
+    if action in {'task','resume','workflow_run'}:
+        revision = None
+        if action=='workflow_run':
+            from src.web.workflow_store import get
+            revision = get(data['template'], data['version'])
+            data = {**data, 'task': revision['definition']['task'], 'acceptance': revision['definition'].get('acceptance'), 'max_rounds': 1}
         if action=='resume':
             orch=Orchestrator.from_snapshot(data['session'],cfg)
         else:
@@ -102,11 +107,14 @@ async def execute(action, data, directory, state):
             from src.leader.delivery import next_draft
             orch.draft=next_draft(orch.workspace,data['draft']) if data.get('draft') else None
             if 'budget' in data: orch.cost_tracker.budget_usd=data['budget']
+            if revision:
+                from src.leader.workflows import prepare
+                prepare(orch, revision)
             orch._original_task=data['task']
             orch._snapshot().save()
         save(session=orch.session_id)
         orch.set_progress_callback(progress)
-        await (orch.resume(answer=data.get('answer'),inputs=data.get('inputs')) if action=='resume' else orch.run(data['task']))
+        await (orch.resume(answer=data.get('answer'),inputs=data.get('inputs')) if action=='resume' else orch.run(data['task'], precomputed_plan=orch.plan))
         save(result={'session':orch.session_id,'state':orch.state.value})
     elif action=='diagnose':
         from src.models.diagnostics import probe

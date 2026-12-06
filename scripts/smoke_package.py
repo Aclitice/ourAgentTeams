@@ -66,7 +66,7 @@ def main():
             request = urllib.request.Request(match[1] + "/api/state", headers={"Authorization": "Bearer " + match[2]})
             with opener.open(request, timeout=10) as response:
                 assert json.load(response)["config"]["leader"] == "ci-model"
-            for asset in ["/", "/app.js", "/style.css"]:
+            for asset in ["/", "/app.js", "/workflow.js", "/style.css"]:
                 with opener.open(match[1] + asset, timeout=10) as response:
                     assert response.status == 200 and response.read()
         finally:
