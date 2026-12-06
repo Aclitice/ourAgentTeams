@@ -1,6 +1,6 @@
 # ourAgentTeams
 
-**0.3** · [个人助理、Worker 横评与上线验收指南](docs/evidence-release.md) · 新命令：`ouragentteams eval --help`
+**0.3.0 Beta** · [新用户完整实操指南](docs/first-task.md) · [Worker 评测与能力证据](docs/evidence-release.md)
 
 My blog : [https://aclitice.com](https://aclitice.com)
 
@@ -13,7 +13,7 @@ My blog : [https://aclitice.com](https://aclitice.com)
 
 **ourAgentTeams** 面向**多步骤、可拆解的工作**：你用自然语言说一次目标；它负责**拆任务、选模型、跟进度、给最终稿**，你不必为每一步反复写提示词。
 
-编排逻辑跑在本机；**Leader、Worker、Rubric Author 和 Judge** 共用可配置的 Ollama、OpenAI 兼容和 LiteLLM 模型接口。可以**全本地**；需要时再**接入云 API** 作为“强力工人”。调度逻辑在本地；只有在你配置 API 工人时，才会把内容发到外部（并可配合脱敏降低泄露风险）。
+编排逻辑跑在本机；**Leader、Worker、Rubric Author 和 Judge** 共用可配置的 Ollama、OpenAI 兼容和 LiteLLM 模型接口。可以**全本地**；需要时再**接入云 API** 作为“强力工人”。调度逻辑在本地；外部调用需要显式配置远端模型（包括远端 Leader），并经过隐私和预算检查。
 
 ---
 
@@ -21,7 +21,7 @@ My blog : [https://aclitice.com](https://aclitice.com)
 
 - **写代码、写文档、改设计** — 从需求到多段产出，再整合成可交付物  
 - **研究类问题** — 分步分析、对比、成文（可结合历史任务检索）  
-- **日常问答** — **Single 模式**下每条消息会路由到较合适的本机模型；**Team 模式**适合你想先**商量计划、再让整队执行**的大任务  
+- **日常问答** — **Single 模式**下每条消息会路由到较合适的已配置模型；**Team 模式**适合你想先**商量计划、再让整队执行**的大任务  
 - **控成本** — 本地免费模型 + 按需付费 API；预算在配置里可调
 
 ---
@@ -35,150 +35,71 @@ My blog : [https://aclitice.com](https://aclitice.com)
 
 ---
 
-## 环境要求
+## 新用户从这里开始
 
+**[完整实操指南：安装 → 接入模型 → 组建队伍 → 交付第一个文件](docs/first-task.md)**
 
-|            |                                                                           |
-| ---------- | ------------------------------------------------------------------------- |
-| **Ollama** | 本机安装并运行；至少 `ollama pull` 与 `config/config.yaml` 里 `leader.model` 一致（或改配置） |
-| **Python** | 3.11+                                                                     |
+指南包含 macOS/Linux 与 Windows cmd 命令、无需 pipx 的虚拟环境安装、Ollama/兼容 API 接入、示例材料创建、验收成功标志和中断恢复。第一次使用建议按指南第 1～5 步操作。
 
+## 当前如何安装
 
----
+当前是 **0.3.0 开发版本，尚未上传 PyPI**。从功能分支安装即可获得新流程；不要直接安装 PyPI 旧版后照本指南操作。
 
-## 安装并建立自己的团队
+需要 Python 3.11+、Git，以及一个可用模型服务。本机示例使用 [Ollama](https://ollama.com/download)；也支持自己的 OpenAI 兼容服务和 API，并非必须安装 Ollama。模型权重不会随项目安装。
 
-Python 3.11+。先启动本机模型服务；例如安装 [Ollama](https://ollama.com/download)，
-运行 `ollama pull qwen3.5:4b` 下载已验证过示例任务的模型。模型权重不会随 Python 包下载。
-
-目标发行版为 0.3.0。发布可用后使用：
+已安装 pipx 与 Ollama 的用户可执行：
 
 ```bash
-pipx install 'ouragentteams>=0.3.0'
+pipx install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"
+ouragentteams --version
+ollama pull qwen3.5:4b
 ouragentteams init
 ```
 
-也可以在虚拟环境中 `python -m pip install 'ouragentteams>=0.3.0'`。
-若该版本尚未上传，以上版本限制会明确失败，不会误装缺少新流程的 0.1.0；开发分支现在可直接安装：
+执行前先打开 Ollama 服务。没有 pipx？直接使用 [指南中的 Python 虚拟环境安装步骤](docs/first-task.md)。未来确认 PyPI 0.3.0 已发布后，才可使用 `pipx install "ouragentteams>=0.3.0"`。
 
-```bash
-pipx install 'git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team'
-ouragentteams init
-```
+`init` 会发现模型、推荐队伍、检查真实生成，并实际读取材料、写出文件、验收。只有成功交付才显示初始化完成并打印文件路径；默认先用一个模型承担多个角色，减少资源占用。它不会替你安装模型服务或下载权重。
 
-`init` 自动发现本机服务和模型，推荐单模型起步团队，检查真实生成，并实际读取材料、写出示例文件、验收。
-只有成功交付才显示初始化完成。默认推荐项确认即可，不需要手写配置或准备示例材料。
-中断后再次 `init` 继续原会话；已成功则检查文件和凭据，不重复生成。
-失败会保留原因和文件，`init --recheck` 明确开始新尝试。成功后直接 `ouragentteams chat`。
+## 从初始化到日常使用
 
-[首次使用与模型接入](docs/getting-started.md) · [PyPI 发布步骤](docs/publishing.md)
+1. 运行 `ouragentteams init`，接受推荐或选择自己的模型，等待真实示例验收成功。
+2. 用 `ouragentteams config list-workers` 查看模型名单；Leader 负责规划，角色决定每个步骤的职责与工具。
+3. 按 [实操指南第 5 步](docs/first-task.md#5-完成自己的第一个真实文件任务) 创建材料与验收文件，再运行带 `--workspace`、`--draft`、`--acceptance` 的 `start`。
+4. 检查状态 `delivered` 和磁盘文件。之后用 `ouragentteams chat` 日常交流，需要第二个模型时按指南第 6 步注册 Worker。
 
----
-
-## 怎么用
-
-安装 `ouragentteams` 命令后（在安装了 `pip install -e .` 的同一 Python 环境）：
-
-### 第 1 步：检查环境并提交任务
-
-```bash
-export OURAGENTTEAMS_LOCAL_ONLY=1
-ouragentteams status
-ouragentteams config verify --infer
-ouragentteams ask "读取 facts.txt，生成中文更新说明" --workspace . --draft release.md
-```
-
-`ask` 自动判断回答、澄清、委派或团队执行；多轮澄清使用 `chat`。文件交付展示磁盘实物，已有文件保留并生成 `.v2` 新版本。会话内用 `/workspace PATH`、`/draft FILE` 指定下一次交付，`/status` 检查当前范围。
-
-### 第 2 步：启动交互会话
-
-```bash
-ouragentteams
-```
-
-- **Single（默认）**：常规对话；Leader 会为每条输入路由到较合适的模型。  
-- **Team**：输入 `/team <任务>`，先定计划，再多工人协作执行。  
-- 会话内常用：`/help`、`/mode`、`/clear`、`/exit`。
-
-等价命令：
-
-```bash
+```text
 ouragentteams chat
+ouragentteams ask "帮我整理一个每周复盘提纲"
+ouragentteams sessions list
+ouragentteams doctor
 ```
 
-### 第 3 步：明确执行团队任务
+虚拟环境安装用户每次打开新终端都要先激活同一环境；模型服务也要保持运行。聊天内 `/help` 查看操作，`/workspace PATH` 和 `/draft FILE` 指定文件授权，`/exit` 退出。
 
-```bash
-ouragentteams start "用自然语言描述你的任务"
-```
+初始化中断后再次 `init`；任务中断后 `resume SESSION_ID`，需要澄清时加 `--answer "补充信息"`。成功后的 init 会核验原文件而不重复生成；显式重测用 `init --recheck`。已有文件会保留，后续草稿可能生成 `.v2` 版本，以最终路径为准。
 
-适合脚本、自动化、非 TTY 环境。
+## 接入自己的队伍
 
-### 第 3 步：管理 Leader 模型
+- **本机 Ollama**：首次 `init --provider ollama --model YOUR_MODEL_ID`，使用已安装的完整模型名。
+- **本机兼容服务**：指定 `--provider openai-compatible --base-url URL --model MODEL`。
+- **API 或局域网服务**：初始化明确加 `--remote`，设置凭据环境变量、真实价格和预算；取消 LOCAL_ONLY 才允许远端调用。
+- **增加 Worker**：用 `config add-worker`，可指定 `--roles` 和 `--strengths`；这些标签不等于已验证的能力评分。模型先注册，才能 `leader use MODEL`。
 
-查看本机 Ollama 已拉取模型：
+以上 MODEL/URL 等为占位符。[完整命令与分工示例](docs/first-task.md) · [模型、配置和工具参考](docs/getting-started.md)
 
-```bash
-ouragentteams leader list
-```
+## 目前验证到哪里
 
-切换 Leader 并持久化到配置：
+172 项离线回归通过；Linux/macOS/Windows 独立安装与容器 CI 已通过。本机 Ollama + qwen3.5:4b 已验证初始化、真实文件交付和中断恢复。Windows/Linux 的真实模型任务、付费云 API 尚未逐一实测。
 
-```bash
-ouragentteams leader use qwen3.5:4b
-```
+这是 Beta：连接成功不代表任意任务都可靠。单次示例验证不会发布模型能力分数；路由证据按项目、操作、部署版本区分，写入仍受工具授权和已发布质量门槛约束。
 
-`switch` 方式（必须明确持久化；会话内使用 `/leader MODEL`）：
-
-```bash
-ouragentteams leader switch --model qwen3.5:4b --persist
-```
-
-### 第 4 步：管理 Worker（增删改查）
-
-查看 worker 列表：
-
-```bash
-ouragentteams config list-workers
-```
-
-添加本地 worker：
-
-```bash
-ouragentteams config add-worker --model gemma4:e2b --local
-```
-
-添加云端 API worker：
-
-```bash
-ouragentteams config add-worker --model gpt-4o --key-env OPENAI_API_KEY --strengths "coding,analysis"
-```
-
-删除 worker：
-
-```bash
-ouragentteams config remove-worker --model gpt-4o
-```
-
-修改已有部署：`ouragentteams config update-worker gemma4:e2b --detect-revision --strengths writing`。版本变化后旧分数不适用于新部署。
-
-连通性自检（Leader + 全部 workers）：
-
-```bash
-ouragentteams config verify
-```
-
-### 第 5 步：常用运维命令
-
-```bash
-ouragentteams reload    # 重新加载 config.yaml
-ouragentteams report    # 模型表现汇总
-ouragentteams --help    # 查看全部命令
-```
+[验收记录](docs/validation-first-run-2026-12-06.md) · [Worker 评测与证据发布](docs/evidence-release.md) · [目标循环与恢复](docs/goal-execution.md) · [PyPI 发布准备](docs/publishing.md)
 
 ---
 
 ## 目录速览
+
+安装版的配置与数据默认位于 `~/.ouragentteams`；源码开发时默认位于仓库。设置 `OURAGENTTEAMS_HOME` 可指定独立目录。
 
 
 | 路径                   | 作用                |
@@ -190,11 +111,13 @@ ouragentteams --help    # 查看全部命令
 
 ---
 
-## 测试
+## 开发者测试
+
+在克隆的源码仓库和虚拟环境内执行：
 
 ```bash
-pip install pytest
-pytest -q
+python -m pip install ".[dev]"
+python -m pytest -q
 ```
 
 ---

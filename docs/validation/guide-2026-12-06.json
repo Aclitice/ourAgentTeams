@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-06",
+  "runtime_base_commit": "d6a1b442b77d243582557010a940880b7a28cb61",
+  "runtime": "installed 0.3.0 wheel in isolated venv; new empty OURAGENTTEAMS_HOME; outside source checkout",
+  "platform": "macOS arm64",
+  "model": "qwen3.5:4b",
+  "local_only": true,
+  "scope": "init --yes plus commands copied from docs/first-task.md section 5; no fresh network install or paid API calls in this documentation check",
+  "commands": [
+    {
+      "command": "ouragentteams init --yes",
+      "exit": 0,
+      "seconds": 96.47
+    },
+    {
+      "command": "python -c \"from pathlib import Path; Path('first-task').mkdir()\"",
+      "exit": 0,
+      "seconds": 0.16
+    },
+    {
+      "command": "python -c \"from pathlib import Path; Path('facts.txt').write_text('abc123: 修复预算重复预留。\\ndef456: 新增项目偏好隔离。\\n', encoding='utf-8')\"",
+      "exit": 0,
+      "seconds": 0.03
+    },
+    {
+      "command": "python -c \"import json; from pathlib import Path; Path('acceptance.json').write_text(json.dumps({'checks':[{'kind':'contains','value':'abc123'},{'kind':'contains','value':'def456'},{'kind':'max_lines','value':6}],'criteria':['Only use the two facts in facts.txt; preserve both commit IDs and write Chinese release notes.']}, indent=2), encoding='utf-8')\"",
+      "exit": 0,
+      "seconds": 0.03
+    },
+    {
+      "command": "ouragentteams start \"读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。\" --workspace . --draft release.md --acceptance acceptance.json --max-rounds 2 --max-calls 40 --max-seconds 600 --no-watchdog",
+      "exit": 0,
+      "seconds": 73.04
+    },
+    {
+      "command": "ouragentteams sessions list",
+      "exit": 0,
+      "seconds": 0.98
+    }
+  ],
+  "session": "sess_20261206_212013_128eb1",
+  "state": "delivered",
+  "goal_calls": 11,
+  "acceptance": {
+    "round": 1,
+    "checks": [
+      {
+        "kind": "contains",
+        "value": "abc123",
+        "passed": true
+      },
+      {
+        "kind": "contains",
+        "value": "def456",
+        "passed": true
+      },
+      {
+        "kind": "max_lines",
+        "value": 6,
+        "passed": true
+      }
+    ],
+    "artifact": {
+      "path": "/private/tmp/oat-guide-validation/first-task/release.md",
+      "digest": "aa55b66113db33cc342f81be",
+      "bytes": 93
+    },
+    "model_assessment": {
+      "passed": true,
+      "unmet": [],
+      "evidence": [
+        "- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。"
+      ],
+      "question": "",
+      "criteria": {
+        "c0": "Only use the two facts in facts.txt; preserve both commit IDs and write Chinese release notes."
+      },
+      "results": {
+        "c0": {
+          "passed": true,
+          "evidence": "- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。"
+        }
+      }
+    },
+    "passed": true,
+    "unmet": [],
+    "question": "",
+    "output_digest": "aa55b66113db33cc342f81be",
+    "draft": "release.md"
+  },
+  "artifact_content": "### Release Notes\n- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。",
+  "artifact_sha256": "63a3cc176e25fe2e5e597a558efbcb3814e6c72b319799b4314f28989f99dfbf"
+}

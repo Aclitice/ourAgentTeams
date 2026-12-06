@@ -1,6 +1,6 @@
 # ourAgentTeams
 
-**0.3** · [Worker evaluation, evidence routing and release guide (Chinese)](docs/evidence-release.md). Start with `ouragentteams eval --help`.
+**0.3.0 Beta** · [First task guide (Chinese)](docs/first-task.md) · [Worker evaluation and evidence](docs/evidence-release.md)
 
 My blog : [https://aclitice.com](https://aclitice.com)
 
@@ -13,7 +13,7 @@ My blog : [https://aclitice.com](https://aclitice.com)
 
 **ourAgentTeams** is a command-line assistant for **multi-step work**: you describe what you want once; the app breaks it into pieces, routes each piece to a suitable model, tracks progress, and returns a **single final answer** — without you managing prompts for every sub-step.
 
-The orchestration runs on your machine. The **leader**, workers and evaluation roles share configurable Ollama, OpenAI-compatible or LiteLLM model adapters. You can stay **fully local**, or **add cloud API models** when you need stronger or specialized workers. Orchestration stays on your side; sensitive text is not sent to the cloud until you choose API workers (and even then optional redaction helps).
+The orchestration runs on your machine. The **leader**, workers and evaluation roles share configurable Ollama, OpenAI-compatible or LiteLLM model adapters. You can stay **fully local**, or **add cloud API models** when you need stronger or specialized workers. Orchestration stays on your side; remote calls require explicitly configured API models, including a remote Leader, and pass through privacy and budget controls.
 
 ---
 
@@ -21,7 +21,7 @@ The orchestration runs on your machine. The **leader**, workers and evaluation r
 
 - **Software & writing** — specs, refactors, docs, API design, boilerplate in chunks the system merges for you  
 - **Research-style tasks** — breakdowns, comparisons, structured reports (with optional retrieval from past runs)  
-- **Day-to-day questions** — interactive **Single** mode routes each message to a reasonable local model; **Team** mode is for bigger jobs you want planned and executed step-by-step  
+- **Day-to-day questions** — interactive **Single** mode routes each message to a configured model; **Team** mode is for bigger jobs you want planned and executed step-by-step  
 - **Cost-aware workflows** — mix **free local** models with **paid APIs** only where it matters; budget caps in config
 
 ---
@@ -36,156 +36,71 @@ The orchestration runs on your machine. The **leader**, workers and evaluation r
 
 ---
 
-## Requirements
+## Start here
 
+**[Step-by-step first task guide (Chinese): install → connect a model → build a team → deliver a file](docs/first-task.md)**
 
-|            |                                                                                                                            |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Ollama** | Install and run on the same machine you use the CLI; pull at least the model set in `config/config.yaml` as `leader.model` |
-| **Python** | 3.11+                                                                                                                      |
+The guide includes macOS/Linux and Windows cmd instructions, virtual environment installation without pipx, model/API setup, input files, acceptance checks, and interruption recovery.
 
+## Install the current version
 
----
+**0.3.0 is a development version and has not been uploaded to PyPI.** Install the feature branch for this workflow; the older PyPI package does not provide these steps.
 
-## Install and initialize
+Requires Python 3.11+, Git, and a model service. The tested local example uses [Ollama](https://ollama.com/download). Your own OpenAI-compatible service or API is also supported; Ollama is optional. Model weights are not bundled.
 
-Requires Python 3.11+ and a running model service. For example, install
-[Ollama](https://ollama.com/download), start it, then `ollama pull qwen3.5:4b`.
-Model weights are not bundled. The target package release is 0.3.0:
+If pipx and Ollama are already installed, start the Ollama service, then run:
 
 ```sh
-pipx install 'ouragentteams>=0.3.0'
+pipx install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"
+ouragentteams --version
+ollama pull qwen3.5:4b
 ouragentteams init
 ```
 
-Alternatively, use `python -m pip install 'ouragentteams>=0.3.0'` in a virtual environment.
-If that release is not yet on PyPI, the version constraint fails explicitly instead of installing the old flow.
-The feature branch can already be installed without cloning:
+Without pipx, follow the [virtual environment installation steps](docs/first-task.md). Only after the PyPI release is available should new users switch to `pipx install "ouragentteams>=0.3.0"`.
 
-```sh
-pipx install 'git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team'
-ouragentteams init
-```
+`init` discovers models, recommends a small team, verifies generation, and runs a real file task with acceptance checks. It reports completion and prints the artifact path only after verified delivery. One model can initially fill several roles. Model servers and weights are not installed automatically.
 
-`init` discovers local model services, recommends a starting team, verifies generation,
-and runs an actual file task with acceptance checks. It reports completion only after verified delivery.
-Repeat `init` after interruption to continue; a prior successful artifact is checked without regenerating it.
-Failed attempts retain their reason and files; `init --recheck` explicitly starts a new attempt.
-Then use `ouragentteams chat` for your own tasks.
+## From setup to everyday use
 
-[Setup and model configuration](docs/getting-started.md) · [Publishing](docs/publishing.md)
+1. Run `ouragentteams init`, choose a model or accept the recommendation, and wait for the sample delivery to pass.
+2. Run `ouragentteams config list-workers` to inspect registered models. The Leader plans; roles define each step's responsibility and tools.
+3. Follow [the first file task](docs/first-task.md#5-完成自己的第一个真实文件任务) to create input and acceptance files, then use `start` with `--workspace`, `--draft`, and `--acceptance`.
+4. Check the `delivered` status and actual file. Use `chat` for everyday conversation and add more Workers when needed.
 
----
-
-## How to use
-
-After install, the `ouragentteams` command is on your `PATH` (same environment where you ran `pip install -e .`).
-
-### Start with one task
-
-```bash
-ouragentteams status
-ouragentteams config verify --infer
-ouragentteams ask "Read facts.txt and write a release draft" --workspace . --draft release.md
-```
-
-`ask` chooses a direct answer, clarification (exit 2), delegation, or a team plan.
-File delivery is checked against an actual write receipt. An existing draft is kept and a new `.v2` file is created.
-Use `chat` for multi-turn clarification. In chat, `/status`, `/workspace PATH`, `/draft FILE`, `/leader MODEL`,
-`/remember TEXT`, `/preferences`, `/confirm ID`, and `/forget ID` expose the current scope and controls.
-Use `sessions list` to find paused work and `resume ID --retry-failed` to retry failures while preserving successful steps.
-
-### Step 1: Start interactive session
-
-```bash
-ouragentteams
-```
-
-- **Single mode (default)** — normal chat; leader routes each turn to a suitable model.
-- **Team mode** — type `/team <task>` for plan + multi-worker execution.
-- In-session helpers: `/help`, `/mode`, `/clear`, `/exit`.
-
-Equivalent command:
-
-```bash
+```text
 ouragentteams chat
+ouragentteams ask "Help me outline a weekly review"
+ouragentteams sessions list
+ouragentteams doctor
 ```
 
-### Step 2: Run explicit team tasks (non-interactive)
+For a venv installation, reactivate the same environment when opening a new terminal. Keep your model server running. In chat, use `/help`, `/workspace PATH`, `/draft FILE`, and `/exit`.
 
-```bash
-ouragentteams start "Your task in natural language"
-```
+Repeat `init` to continue interrupted setup. Use `resume SESSION_ID` for interrupted tasks, adding `--answer "missing information"` for clarification. Successful setup is checked without generating again; `init --recheck` explicitly starts a fresh sample. Existing drafts are preserved, and a new `.v2` file may be created: use the final reported path.
 
-Useful for scripts/automation or non-TTY environments.
+## Bring your own team
 
-### Step 3: Manage Leader model
+- **Local Ollama:** first initialize with `init --provider ollama --model YOUR_MODEL_ID`, using the exact installed model name.
+- **Local compatible service:** supply `--provider openai-compatible --base-url URL --model MODEL`.
+- **Remote API or LAN server:** explicitly use `--remote` during setup, provide credentials through an environment variable, configure actual prices and budgets, and disable LOCAL_ONLY for remote calls.
+- **Additional Workers:** use `config add-worker` with optional `--roles` and `--strengths`. These labels are not verified capability scores. Register a model before selecting it with `leader use MODEL`.
 
-List local models (from Ollama):
+MODEL/URL above are placeholders. [Complete commands and role examples](docs/first-task.md) · [Model and configuration reference](docs/getting-started.md)
 
-```bash
-ouragentteams leader list
-```
+## Validation and limits
 
-Set Leader model and persist to config:
+172 offline regression tests pass. Linux/macOS/Windows isolated installation and container CI pass. Local Ollama with qwen3.5:4b has completed initialization, real file delivery, and interruption recovery. Real model tasks on Windows/Linux and paid cloud APIs have not been individually verified.
 
-```bash
-ouragentteams leader use qwen3.5:4b
-```
+This is a beta: connectivity is not a guarantee of task quality. Setup samples do not publish capability scores. Routing evidence is scoped to project, operation, and deployment version; writes still require tool authorization and any published quality gates.
 
-Quick switch via option-style command:
-
-```bash
-ouragentteams leader switch --model qwen3.5:4b --persist
-# Inside chat, use /leader qwen3.5:4b for an actual session-only switch.
-```
-
-### Step 4: Manage workers (CRUD-style)
-
-List workers:
-
-```bash
-ouragentteams config list-workers
-```
-
-Add a local worker:
-
-```bash
-ouragentteams config add-worker --model gemma4:e2b --local
-```
-
-Add an API worker:
-
-```bash
-ouragentteams config add-worker --model gpt-4o --key-env OPENAI_API_KEY --strengths "coding,analysis"
-```
-
-Remove a worker:
-
-```bash
-ouragentteams config remove-worker --model gpt-4o
-```
-
-> Update without removing a worker: `ouragentteams config update-worker gemma4:e2b --detect-revision --strengths writing`.
-> A changed deployment revision invalidates its old evidence; rerun evaluations before publishing its capability profile.
-
-Verify connectivity for leader + all workers:
-
-```bash
-ouragentteams config verify
-```
-
-### Step 5: Useful ops
-
-```bash
-ouragentteams reload    # reload config.yaml
-ouragentteams report    # model performance summary
-ouragentteams --help    # all commands
-```
+[Validation record](docs/validation-first-run-2026-12-06.md) · [Worker evaluation and evidence](docs/evidence-release.md) · [Goal execution and recovery](docs/goal-execution.md) · [PyPI release preparation](docs/publishing.md)
 
 ---
 
 ## Project layout (quick map)
+
+Installed configuration and state default to `~/.ouragentteams`; a source checkout defaults to the repository. Set `OURAGENTTEAMS_HOME` to use a separate home.
 
 
 | Path                 | Purpose                                              |
@@ -197,11 +112,13 @@ ouragentteams --help    # all commands
 
 ---
 
-## Tests
+## Developer tests
+
+Run inside a cloned source checkout and virtual environment:
 
 ```bash
-pip install pytest
-pytest -q
+python -m pip install ".[dev]"
+python -m pytest -q
 ```
 
 ---

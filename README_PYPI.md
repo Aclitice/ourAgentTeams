@@ -3,18 +3,22 @@
 A local-first, single-user assistant team. Give it a goal; a Leader chooses workers,
 checks the actual deliverable, and keeps a checkpoint for interrupted work.
 
+[Step-by-step installation and first file task (Chinese)](https://github.com/Aclitice/ourAgentTeams/blob/feature/evidence-driven-team/docs/first-task.md)
+
 ## Start
 
 Requires Python 3.11+ and a model server or API account. For local use, install
 [Ollama](https://ollama.com/download), start it, and download a model that fits your machine.
 The first-delivery example has been tested with `qwen3.5:4b`.
 
+The 0.3.0 release is prepared but has not yet been uploaded to PyPI. Install the feature branch with Git and pipx available:
+
 ```sh
-pipx install ouragentteams
+pipx install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"
 ouragentteams init
 ```
 
-Alternatively, use `python -m pip install ouragentteams` in a virtual environment.
+Alternatively, use `python -m pip install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"` in a virtual environment. After the release is uploaded, new installations can use `pipx install "ouragentteams>=0.3.0"`.
 `init` discovers local services, recommends a small starting team, verifies generation,
 and runs a real file task with acceptance checks. It prints the file path only after
 verified delivery. Repeat `init` to continue interrupted setup; use `--recheck` for an
