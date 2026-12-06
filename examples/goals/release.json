@@ -1,0 +1,7 @@
+{
+  "checks": [
+    {"kind": "contains", "value": "abc123"},
+    {"kind": "contains", "value": "def456"},
+    {"kind": "max_lines", "value": 6}
+  ]
+}

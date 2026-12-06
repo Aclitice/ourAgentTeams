@@ -57,6 +57,7 @@ def test_wrong_operation_cannot_claim_file_delivery(isolated, monkeypatch, tmp_p
     worker = AsyncMock(); worker.model = 'worker'
     worker.chat.return_value = response('Saved out.md successfully')
     monkeypatch.setattr(interactive, 'adapter', lambda *a: worker)
+    monkeypatch.setattr(orch, 'adapter', lambda *a, **kw: worker)
     transcript = []
     result = interactive._handle_single('Save out.md', transcript, cfg, leader, asyncio.run)
     assert result['action'] == 'blocked' and not transcript
@@ -151,7 +152,7 @@ def runtime(monkeypatch, tmp_path, timeout=.05):
     cfg = AppConfig(workers_local=[WorkerEntry('w')]); cfg.privacy.enabled = False
     cfg.monitor.timeout_threshold_s = timeout
     cfg.monitor.max_retries = 0
-    leader = AsyncMock(); leader.ping.return_value = True
+    leader = AsyncMock(model=cfg.leader.model); leader.ping.return_value = True
     monkeypatch.setattr(orch, '_create_leader_worker', lambda c: leader)
     monkeypatch.setattr(orch, 'select_user_preferences', AsyncMock(return_value=''))
     monkeypatch.setattr(orch.Orchestrator, '_auto_update_user_profile', AsyncMock())
@@ -404,6 +405,15 @@ def test_display_is_the_actual_file_not_model_claims(isolated, monkeypatch, tmp_
     else:
         leader.chat.return_value = response({'action': 'delegate', 'operation': 'changelog'})
         monkeypatch.setattr(interactive, 'adapter', lambda *a, **kw: worker)
+        monkeypatch.setattr(orch, 'adapter', lambda *a, **kw: worker)
+        async def judge(messages, **kwargs):
+            text = str(messages)
+            if '目标验收员' in text:
+                return response({'passed': True, 'unmet': [], 'evidence': ['verified facts'], 'question': ''})
+            if 'quality_score' in text:
+                return response({'quality_score': 9, 'passed': True})
+            return response({'action': 'delegate', 'operation': 'changelog'})
+        leader.chat.side_effect = judge
         output = interactive._handle_single('write', [], cfg, leader, asyncio.run)['output']
     assert output == 'verified facts\n\n已核验文件：' + str(tmp_path / 'out.md')
 

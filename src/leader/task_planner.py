@@ -134,6 +134,7 @@ async def plan_task(
     rag_context: str = "",
     tool_context: str = "",
     required_draft: str | None = None,
+    max_subtasks: int | None = None,
 ) -> TaskPlan:
     """Ask the Leader LLM to decompose a task into subtasks."""
     prompt = PLAN_PROMPT_TEMPLATE.format(
@@ -148,14 +149,19 @@ async def plan_task(
     from src.models.contracts import PLAN
     from copy import deepcopy
     from src.leader.roles import operation_names
+    from src.leader.policy import writes_files
+    available_operations = [op for op in operation_names() if required_draft or not writes_files(op)]
     schema = deepcopy(PLAN)
-    schema["properties"]["subtasks"]["items"]["properties"]["operation"] = {"type": "string", "enum": operation_names()}
-    prompt += "\noperation 必须逐字选自：" + json.dumps(operation_names(), ensure_ascii=False)
+    if max_subtasks is not None:
+        schema["properties"]["subtasks"]["maxItems"] = max_subtasks
+        prompt += f"\n本轮最多 {max_subtasks} 个子任务，只规划当前必要的增量工作。"
+    schema["properties"]["subtasks"]["items"]["properties"]["operation"] = {"type": "string", "enum": available_operations}
+    prompt += "\noperation 必须逐字选自：" + json.dumps(available_operations, ensure_ascii=False)
     prompt += "。operation 不是工具名，禁止 researcher.read_file、editor.write_draft 等组合名称。"
     from src.leader.policy import writes_files
     writers = [op for op in operation_names() if writes_files(op)]
     if required_draft:
-        prompt += (f"\n本任务必须实际生成文件 {required_draft}。至少一个子任务的 operation 必须选自 {writers}。"
+        prompt += (f"\n本任务必须实际生成文件 {required_draft}。恰好一个子任务的 operation 必须选自 {writers}，只写一次，其他步骤不能重复写入。"
                    "writing/creative 只生成文字，无法写文件，不能用它们作为文件交付步骤。")
     messages = [{"role": "user", "content": prompt}]
     from jsonschema import validate, ValidationError
@@ -172,13 +178,13 @@ async def plan_task(
             validate(data, schema)
         except ValidationError as exc:
             raise ValueError("Leader 计划字段无效：" + exc.message) from exc
-        if not required_draft or any(writes_files(st["operation"]) for st in data["subtasks"]):
+        if not required_draft or sum(writes_files(st["operation"]) for st in data["subtasks"]) == 1:
             break
         if revision:
-            raise ValueError("Leader 计划仍缺少实际文件写入步骤，未执行任何子任务")
+            raise ValueError("Leader 计划必须包含恰好一个实际文件写入步骤，未执行任何子任务")
         messages.extend([
             {"role": "assistant", "content": resp.content},
-            {"role": "user", "content": f"计划校验失败：没有能实际写入 {required_draft} 的步骤。请把文件交付步骤的 operation 修正为 {writers} 中的操作，保留原任务和依赖关系，返回完整计划。"},
+            {"role": "user", "content": f"计划校验失败：必须恰好有一个实际写入 {required_draft} 的步骤。请将唯一文件交付步骤的 operation 修正为 {writers} 中的操作，保留原任务和依赖关系，返回完整计划。"},
         ])
 
     ids = [s["id"] for s in data["subtasks"]]

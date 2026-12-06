@@ -27,6 +27,13 @@ def _latest_session_id() -> str | None:
     return sorted(candidates, key=lambda p: p.stat().st_mtime, reverse=True)[0].name
 
 
+def terminal(snapshot):
+    if snapshot.get("goal"):
+        return snapshot["state"] == "paused" or snapshot["goal"]["phase"] in {
+            "delivered", "waiting_input", "blocked", "budget_exhausted"}
+    return snapshot["state"] in {"delivered", "partial_success", "failed", "paused", "timed_out"}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Leader watchdog")
     parser.add_argument("--session", default="latest", help="session id to resume when failure detected")
@@ -48,8 +55,8 @@ def main() -> None:
             if not check_leader_alive(timeout,sid):
                 return
             continue
-        state = json.loads(state_path.read_text())["state"]
-        if state in ("delivered","partial_success","failed","paused","timed_out"):
+        snapshot = json.loads(state_path.read_text())
+        if terminal(snapshot):
             return
         if check_leader_alive(timeout,sid):
             continue

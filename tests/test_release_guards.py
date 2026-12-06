@@ -28,6 +28,7 @@ def response(value):
 @pytest.fixture
 def isolated(tmp_path, monkeypatch):
     from src.leader import monitor
+    monkeypatch.setattr('src.privacy.guard._HAS_PRESIDIO', False)
     monkeypatch.setattr(config, 'DATA_DIR', tmp_path / 'data')
     monkeypatch.setattr(config, 'CONFIG_DIR', tmp_path / 'config')
     monkeypatch.setattr(orch, 'DATA_DIR', tmp_path / 'data')

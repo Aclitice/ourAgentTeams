@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import os
+from pathlib import Path
 import subprocess
 import sys
 import time
@@ -69,6 +70,14 @@ def _default_command(ctx: typer.Context) -> None:
 
 async def _progress_callback(event: str, data: dict[str, Any]) -> None:
     """Display events from the Orchestrator."""
+    if event == "goal_replan":
+        console.print(f"修订交付目标：{data['draft']}（保留已有文件）", markup=False)
+        return
+    if event == "goal_verdict":
+        console.print(f"目标验收 · 第 {data['round']} 轮 · {'通过' if data['passed'] else '未通过'}", markup=False)
+        for reason in data.get("unmet", []):
+            console.print("  " + reason, markup=False)
+        return
     if event == "state":
         state = data.get("state", "")
         state_labels = {
@@ -170,6 +179,10 @@ def start(
     budget: float = typer.Option(None, "--budget", "-b", help="Override budget for this task (USD)"),
     workspace: Optional[str] = typer.Option(None, help="Explicit project tool workspace"),
     draft: Optional[str] = typer.Option(None, help="Allow creation of this one new draft file"),
+    acceptance: Optional[Path] = typer.Option(None, help="JSON acceptance contract (checks, criteria, required_inputs)"),
+    max_rounds: int = typer.Option(3, min=1, max=20),
+    max_calls: int = typer.Option(80, min=1, max=1000),
+    max_seconds: float = typer.Option(900, min=1, max=86400),
     start_watchdog: bool = typer.Option(True, "--watchdog/--no-watchdog", help="Start watchdog process"),
 ):
     """Submit a task to ourAgentTeams."""
@@ -178,6 +191,12 @@ def start(
     console.print(header_panel("initializing...", cfg.leader.model, "received"))
 
     orch = Orchestrator(cfg)
+    import json
+    try:
+        orch.enable_goal(json.loads(acceptance.read_text()) if acceptance else None,
+                         max_rounds=max_rounds, max_calls=max_calls, max_seconds=max_seconds)
+    except (ValueError, OSError) as exc:
+        raise typer.BadParameter(str(exc))
     if workspace:
         from pathlib import Path
         orch.workspace = str(Path(workspace).resolve(strict=True))
@@ -207,20 +226,23 @@ def start(
         console.print(f"已暂停。继续：ouragentteams resume {orch.session_id}")
         raise typer.Exit(130)
     except Exception as exc:
-        console.print(f"任务未完成：{exc}\n重试：ouragentteams resume {orch.session_id} --retry-failed", style="red", markup=False)
+        console.print(f"任务未完成：{exc}\n查看记录：ouragentteams sessions show {orch.session_id}", style="red", markup=False)
         raise typer.Exit(1)
 
+    console.print(f"会话：{orch.session_id} · 状态：{orch.state.value}", markup=False)
     console.print("\n[bold]═══ Final Output ═══[/bold]\n")
     console.print(result.final_output)
     console.print(f"\n[dim]Average quality: {result.total_quality_avg:.1f}/10[/dim]")
     if orch.state.value != "delivered":
-        raise typer.Exit(1)
+        raise typer.Exit(2 if orch.state.value == "waiting_input" else 1)
 
 
 @app.command("resume")
 def resume(
     session_id: str = typer.Argument("latest", help="Session id or 'latest'"),
-    retry_failed: bool = typer.Option(False, "--retry-failed", help="Retry failed steps, preserving successful steps"),
+    retry_failed: bool = typer.Option(False, "--retry-failed", help="Retry failed steps of legacy sessions"),
+    answer: Optional[str] = typer.Option(None, help="Answer the saved clarification question"),
+    inputs: list[str] = typer.Option(None, "--input", help="Required input as key=value; repeatable"),
 ):
     """Resume a previous session from snapshot."""
     cfg = load_config()
@@ -241,20 +263,27 @@ def resume(
 
     console.print(header_panel(sid, cfg.leader.model, "resuming"))
     orch.set_progress_callback(_progress_callback)
-    if orch.state.value in {"delivered", "partial_success"} and not retry_failed:
+    if orch.state.value in {"delivered", "partial_success"} and not retry_failed and not orch.goal:
         console.print("显示已保存的结果；如需重试未完成步骤，添加 --retry-failed。")
     try:
-        result = _run(orch.resume(retry_failed=retry_failed))
+        supplied = {}
+        for item in inputs or []:
+            key, sep, value = item.partition("=")
+            if not sep or not key or not value.strip():
+                raise ValueError("--input requires key=value")
+            supplied[key] = value
+        result = _run(orch.resume(retry_failed=retry_failed, answer=answer, inputs=supplied))
     except KeyboardInterrupt:
         console.print(f"已暂停；可继续 resume {sid}")
         raise typer.Exit(130)
     except Exception as exc:
         console.print(str(exc), style="red", markup=False)
         raise typer.Exit(1)
+    console.print(f"会话：{orch.session_id} · 状态：{orch.state.value}", markup=False)
     console.print("\n[bold]═══ Final Output ═══[/bold]\n")
     console.print(result.final_output)
     if orch.state.value != "delivered":
-        raise typer.Exit(1)
+        raise typer.Exit(2 if orch.state.value == "waiting_input" else 1)
 
 
 @sessions_app.command("list")
@@ -583,11 +612,11 @@ def ask(task: str, workspace: Optional[str] = None, draft: Optional[str] = None,
         show_context(cfg)
         leader = OllamaWorker(cfg.leader.model, base_url=cfg.leader.ollama_base_url, timeout=cfg.monitor.timeout_threshold_s)
         result = _handle_single(task, [], cfg, leader, _run, review_plan=False)
-        if not result or result.get("action") == "blocked" or result.get("state") == "partial_success":
-            raise typer.Exit(1)
-        if result.get("action") == "clarify":
-            console.print("请补充以上信息后重新提交；需要多轮对话时使用 chat。")
+        if result and (result.get("action") == "clarify" or result.get("state") == "waiting_input"):
+            console.print("请在 chat 中直接补充，或使用 resume SESSION --answer '补充信息' 继续原目标。")
             raise typer.Exit(2)
+        if not result or result.get("action") == "blocked" or result.get("state") in {"partial_success", "blocked", "budget_exhausted"}:
+            raise typer.Exit(1)
     except KeyboardInterrupt:
         console.print("任务已取消；如已开始 Team 执行，可用 sessions list 查看恢复点。")
         raise typer.Exit(130)

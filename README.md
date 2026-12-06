@@ -207,3 +207,6 @@ pytest -q
 ## License
 
 [MIT](LICENSE) — see the `LICENSE` file in the repository root.
+## Persistent goals
+
+`start` and delegated/team tasks now support acceptance checks, bounded repairs, and checkpoint recovery. See the [goal execution guide](docs/goal-execution.md) for runnable examples, budgets, clarification, and file recovery guarantees.

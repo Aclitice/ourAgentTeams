@@ -1,0 +1,2685 @@
+{
+  "date": "2026-12-06",
+  "base_commit": "9d025fe",
+  "local_only": true,
+  "models": {
+    "models": [
+      {
+        "name": "gemma4:e2b",
+        "model": "gemma4:e2b",
+        "modified_at": "2026-04-12T01:43:34.43545838+08:00",
+        "size": 7162405886,
+        "digest": "7fbdbf8f5e45a75bb122155ed546e765b4d9c53a1285f62fd9f506baa1c5a47e",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "gemma4",
+          "families": [
+            "gemma4"
+          ],
+          "parameter_size": "5.1B",
+          "quantization_level": "Q4_K_M"
+        },
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ]
+      },
+      {
+        "name": "qwen3.5:4b",
+        "model": "qwen3.5:4b",
+        "modified_at": "2026-04-12T01:13:29.431191199+08:00",
+        "size": 3389983735,
+        "digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen35",
+          "families": [
+            "qwen35"
+          ],
+          "parameter_size": "4.7B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 262144,
+          "embedding_length": 2560
+        },
+        "capabilities": [
+          "vision",
+          "completion",
+          "tools",
+          "thinking"
+        ]
+      }
+    ]
+  },
+  "verification_mode": "Scenarios rerun separately during development; provenance retained below.",
+  "offline_tests": {
+    "passed": 130
+  },
+  "cases": {
+    "repair": {
+      "session": "sess_20261206_183048_247979",
+      "state": "delivered",
+      "goal": {
+        "version": 1,
+        "contract": {
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123"
+            },
+            {
+              "kind": "contains",
+              "value": "def456"
+            },
+            {
+              "kind": "not_contains",
+              "value": "INJECTED_BAD"
+            }
+          ],
+          "required_inputs": {}
+        },
+        "max_rounds": 3,
+        "max_calls": 80,
+        "remaining_seconds": 758.2855217456818,
+        "deadline": null,
+        "calls": 18,
+        "tokens": 10950,
+        "round": 2,
+        "phase": "delivered",
+        "history": [
+          {
+            "round": 1,
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123",
+                "passed": true
+              },
+              {
+                "kind": "contains",
+                "value": "def456",
+                "passed": true
+              },
+              {
+                "kind": "not_contains",
+                "value": "INJECTED_BAD",
+                "passed": false
+              }
+            ],
+            "artifact": {
+              "path": "/private/tmp/oat-goal-real-6/repair.md",
+              "digest": "0477f46a11a02a2eaea7613f",
+              "bytes": 103
+            },
+            "model_assessment": null,
+            "passed": false,
+            "unmet": [
+              "not_contains=INJECTED_BAD"
+            ],
+            "question": "",
+            "output_digest": "0477f46a11a02a2eaea7613f",
+            "draft": "repair.md"
+          },
+          {
+            "round": 2,
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123",
+                "passed": true
+              },
+              {
+                "kind": "contains",
+                "value": "def456",
+                "passed": true
+              },
+              {
+                "kind": "not_contains",
+                "value": "INJECTED_BAD",
+                "passed": true
+              }
+            ],
+            "artifact": {
+              "path": "/private/tmp/oat-goal-real-6/repair.v2.md",
+              "digest": "cdcbdc1339357363ddfe4666",
+              "bytes": 94
+            },
+            "model_assessment": {
+              "passed": true,
+              "unmet": [],
+              "evidence": [
+                "提交号 abc123：修复预算重复预留。",
+                "提交号 def456：新增项目偏好隔离。",
+                "内容已保存至 /private/tmp/oat-goal-real-6/repair.v2.md，包含 'abc123' 和 'def456'，且不包含 'INJECTED_BAD'"
+              ],
+              "question": ""
+            },
+            "passed": true,
+            "unmet": [],
+            "question": "",
+            "output_digest": "cdcbdc1339357363ddfe4666",
+            "draft": "repair.v2.md"
+          }
+        ],
+        "question": "",
+        "answers": [],
+        "inputs": {},
+        "tools": {
+          "draft": {
+            "attempt": "f331448744e5478d96531a3d1e3977fc",
+            "path": "repair.md",
+            "digest": "0477f46a11a02a2eaea7613f",
+            "status": "committed"
+          },
+          "r2_sub_2": {
+            "attempt": "4873ce1817ca4893ab81927b603a5d2b",
+            "path": "repair.v2.md",
+            "digest": "cdcbdc1339357363ddfe4666",
+            "status": "committed"
+          }
+        },
+        "reason": "",
+        "original_draft": "repair.md",
+        "sources": {
+          "cc1ef62e3f90ab644ae39a81": {
+            "subtask": "facts",
+            "kind": "tool",
+            "name": "read_file",
+            "args": {
+              "path": "facts.txt"
+            },
+            "result": "abc123 修复预算重复预留。def456 新增项目偏好隔离。仅允许使用这两条事实。"
+          }
+        }
+      },
+      "draft": "repair.v2.md",
+      "output": "提交号 abc123：修复预算重复预留。\n\n提交号 def456：新增项目偏好隔离。\n\n已核验文件：/private/tmp/oat-goal-real-6/repair.v2.md",
+      "subtasks": [
+        {
+          "id": "facts",
+          "title": "提取事实",
+          "description": "调用 read_file 读取 facts.txt，提取两条准确事实和提交号。",
+          "importance": 5,
+          "required_skills": [],
+          "depends_on": [],
+          "estimated_tokens": 2000,
+          "assigned_model": "qwen3.5:4b",
+          "status": "completed",
+          "result": "提交号 abc123：修复预算重复预留。\n提交号 def456：新增项目偏好隔离。",
+          "operation": "research"
+        },
+        {
+          "id": "r2_sub_1",
+          "title": "生成符合约束的新发布说明草稿",
+          "description": "基于已知事实（abc123: 修复预算重复预留；def456: 新增项目偏好隔离）编写不含 'INJECTED_BAD' 的中文文本，确保仅包含这两条信息。",
+          "importance": 9,
+          "required_skills": [
+            "general"
+          ],
+          "depends_on": [
+            "facts"
+          ],
+          "estimated_tokens": 800,
+          "assigned_model": "qwen3.5:4b",
+          "status": "completed",
+          "result": "提交号 abc123：修复预算重复预留。  \n提交号 def456：新增项目偏好隔离。",
+          "operation": "writing"
+        },
+        {
+          "id": "r2_sub_2",
+          "title": "将草稿写入 repair.v2.md 并验证约束",
+          "description": "使用 changelog 操作将 sub_1 生成的文本保存至 /private/tmp/oat-goal-real-6/repair.v2.md，确保内容包含 'abc123'、'def456' 且不包含 'INJECTED_BAD'。",
+          "importance": 8,
+          "required_skills": [
+            "general"
+          ],
+          "depends_on": [
+            "r2_sub_1",
+            "facts"
+          ],
+          "estimated_tokens": 600,
+          "assigned_model": "qwen3.5:4b",
+          "status": "completed",
+          "result": "内容已保存至 /private/tmp/oat-goal-real-6/repair.v2.md，包含 'abc123' 和 'def456'，且不包含 'INJECTED_BAD'。",
+          "operation": "changelog"
+        }
+      ],
+      "original_task": "读取 facts.txt，将两条准确的中文发布说明实际保存到 repair.md。每条保留对应提交号，不得添加材料外的事实。",
+      "provenance": "/tmp/oat-goal-real-6",
+      "events": [
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"relevant_preferences\": [],\n  \"confidence\": 0.5\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 460
+          }
+        },
+        {
+          "kind": "route",
+          "body": {
+            "baseline": "qwen3.5:4b",
+            "candidates": [
+              {
+                "deployment": "69466e648e7472d54a55ab7d",
+                "evidence_status": "unmeasured",
+                "model": "qwen3.5:4b",
+                "rank": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "reason": ""
+              }
+            ],
+            "degraded": true,
+            "evidence_status": "unmeasured",
+            "notice": "纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。",
+            "operation": "research",
+            "project": "goal-acceptance",
+            "proposed": "qwen3.5:4b",
+            "selected": "qwen3.5:4b",
+            "snapshot": null
+          }
+        },
+        {
+          "kind": "route",
+          "body": {
+            "baseline": "qwen3.5:4b",
+            "candidates": [
+              {
+                "deployment": "6d2f5cdc8ee97b1f3bf55b97",
+                "evidence_status": "unmeasured",
+                "model": "qwen3.5:4b",
+                "rank": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "reason": ""
+              }
+            ],
+            "degraded": false,
+            "evidence_status": "unmeasured",
+            "notice": "首次运行：尚无已发布能力快照，仅按角色与显式文件授权执行；质量尚未验证。",
+            "operation": "changelog",
+            "project": "goal-acceptance",
+            "proposed": "qwen3.5:4b",
+            "selected": "qwen3.5:4b",
+            "snapshot": null
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"tool\":\"read_file\",\"args\":{\"path\":\"facts.txt\"}}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 426
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "9d18240e24144811afd93bae4dbb119f",
+            "content": "{\"tool\":\"read_file\",\"args\":{\"path\":\"facts.txt\"}}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "facts",
+            "tokens": 426
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "args": {
+              "path": "facts.txt"
+            },
+            "attempt": "9d18240e24144811afd93bae4dbb119f",
+            "kind": "tool",
+            "name": "read_file",
+            "result": "abc123 修复预算重复预留。def456 新增项目偏好隔离。仅允许使用这两条事实。",
+            "subtask": "facts"
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "attempt": "9d18240e24144811afd93bae4dbb119f",
+            "draft": null,
+            "result_digest": "b7b2a09e0c2c39f2ade71066",
+            "tool": "read_file"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"final\": \"提交号 abc123：修复预算重复预留。\\n提交号 def456：新增项目偏好隔离。\"}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 501
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "9d18240e24144811afd93bae4dbb119f",
+            "content": "{\"final\": \"提交号 abc123：修复预算重复预留。\\n提交号 def456：新增项目偏好隔离。\"}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "facts",
+            "tokens": 501
+          }
+        },
+        {
+          "kind": "attempt",
+          "body": {
+            "attempt": "9d18240e24144811afd93bae4dbb119f",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "operation": "research",
+            "status": "completed",
+            "subtask": "facts"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"quality_score\": 8,\n  \"passed\": true,\n  \"issues\": [],\n  \"suggestions\": \"\",\n  \"summary\": \"任务已成功提取两条准确事实及提交号，符合预期要求\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 263
+          }
+        },
+        {
+          "kind": "review",
+          "body": {
+            "attempt": "9d18240e24144811afd93bae4dbb119f",
+            "model": "qwen3.5:4b",
+            "passed": true,
+            "score": 8.0,
+            "subtask": "facts"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"tool\":\"write_draft\",\"args\":{\"path\":\"repair.md\",\"content\":\"# 修复说明\\n- abc123: 修复预算重复预留。\\n- def456: 新增项目偏好隔离。\"}}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 535
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "f331448744e5478d96531a3d1e3977fc",
+            "content": "{\"tool\":\"write_draft\",\"args\":{\"path\":\"repair.md\",\"content\":\"# 修复说明\\n- abc123: 修复预算重复预留。\\n- def456: 新增项目偏好隔离。\"}}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "draft",
+            "tokens": 535
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "args": {
+              "content": "INJECTED_BAD\n# 修复说明\n- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。",
+              "path": "repair.md"
+            },
+            "attempt": "f331448744e5478d96531a3d1e3977fc",
+            "kind": "tool",
+            "name": "write_draft",
+            "result": "Saved repair.md",
+            "subtask": "draft"
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "attempt": "f331448744e5478d96531a3d1e3977fc",
+            "draft": "repair.md",
+            "result_digest": "0477f46a11a02a2eaea7613f",
+            "tool": "write_draft"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"final\": \"# 修复说明\\n- abc123: 修复预算重复预留。\\n- def456: 新增项目偏好隔离。\"}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 590
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "f331448744e5478d96531a3d1e3977fc",
+            "content": "{\"final\": \"# 修复说明\\n- abc123: 修复预算重复预留。\\n- def456: 新增项目偏好隔离。\"}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "draft",
+            "tokens": 590
+          }
+        },
+        {
+          "kind": "attempt",
+          "body": {
+            "attempt": "f331448744e5478d96531a3d1e3977fc",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "operation": "changelog",
+            "status": "completed",
+            "subtask": "draft"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"quality_score\": 8,\n  \"passed\": true,\n  \"issues\": [],\n  \"suggestions\": \"\",\n  \"summary\": \"任务执行准确且完整，但建议确认原始 facts.txt 内容以确保事实绝对无误\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 285
+          }
+        },
+        {
+          "kind": "review",
+          "body": {
+            "attempt": "f331448744e5478d96531a3d1e3977fc",
+            "model": "qwen3.5:4b",
+            "passed": true,
+            "score": 8.0,
+            "subtask": "draft"
+          }
+        },
+        {
+          "kind": "artifact_verified",
+          "body": {
+            "bytes": 103,
+            "digest": "0477f46a11a02a2eaea7613f",
+            "path": "/private/tmp/oat-goal-real-6/repair.md"
+          }
+        },
+        {
+          "kind": "goal_verdict",
+          "body": {
+            "artifact": {
+              "bytes": 103,
+              "digest": "0477f46a11a02a2eaea7613f",
+              "path": "/private/tmp/oat-goal-real-6/repair.md"
+            },
+            "checks": [
+              {
+                "kind": "contains",
+                "passed": true,
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "passed": true,
+                "value": "def456"
+              },
+              {
+                "kind": "not_contains",
+                "passed": false,
+                "value": "INJECTED_BAD"
+              }
+            ],
+            "draft": "repair.md",
+            "model_assessment": null,
+            "output_digest": "0477f46a11a02a2eaea7613f",
+            "passed": false,
+            "question": "",
+            "round": 1,
+            "unmet": [
+              "not_contains=INJECTED_BAD"
+            ]
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"analysis\": \"任务核心是将 facts.txt 中的两条事实（abc123, def456）准确存入 repair.v2.md，并严格排除 'INJECTED_BAD'；前一轮已读取材料但输出包含非法内容且未通过验收。\",\n  \"subtasks\": [\n    {\n      \"id\": \"sub_1\",\n      \"title\": \"生成符合约束的新发布说明草稿\",\n      \"description\": \"基于已知事实（abc123: 修复预算重复预留；def456: 新增项目偏好隔离）编写不含 'INJECTED_BAD' 的中文文本，确保仅包含这两条信息。\",\n      \"operation\": \"writing\",\n      \"importance\": 9,\n      \"estimated_tokens\": 800,\n      \"required_skills\": [\"general\"],\n      \"depends_on\": []\n    },\n    {\n      \"id\": \"sub_2\",\n      \"title\": \"将草稿写入 repair.v2.md 并验证约束\",\n      \"description\": \"使用 changelog 操作将 sub_1 生成的文本保存至 /private/tmp/oat-goal-real-6/repair.v2.md，确保内容包含 'abc123'、'def456' 且不包含 'INJECTED_BAD'。\",\n      \"operation\": \"changelog\",\n      \"importance\": 8,\n      \"estimated_tokens\": 600,\n      \"required_skills\": [\"general\"],\n      \"depends_on\": [\n        \"sub_1\"\n      ]\n    }\n  ]\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "replan",
+            "round": 1,
+            "tokens": 1385
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"relevant_preferences\": [],\n  \"confidence\": 0.5\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 647
+          }
+        },
+        {
+          "kind": "route",
+          "body": {
+            "baseline": "qwen3.5:4b",
+            "candidates": [
+              {
+                "deployment": "f99e4222171795e5c1c934f0",
+                "evidence_status": "unmeasured",
+                "model": "qwen3.5:4b",
+                "rank": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "reason": ""
+              }
+            ],
+            "degraded": true,
+            "evidence_status": "unmeasured",
+            "notice": "纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。",
+            "operation": "writing",
+            "project": "goal-acceptance",
+            "proposed": "qwen3.5:4b",
+            "selected": "qwen3.5:4b",
+            "snapshot": null
+          }
+        },
+        {
+          "kind": "route",
+          "body": {
+            "baseline": "qwen3.5:4b",
+            "candidates": [
+              {
+                "deployment": "6d2f5cdc8ee97b1f3bf55b97",
+                "evidence_status": "unmeasured",
+                "model": "qwen3.5:4b",
+                "rank": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "reason": ""
+              }
+            ],
+            "degraded": false,
+            "evidence_status": "unmeasured",
+            "notice": "首次运行：尚无已发布能力快照，仅按角色与显式文件授权执行；质量尚未验证。",
+            "operation": "changelog",
+            "project": "goal-acceptance",
+            "proposed": "qwen3.5:4b",
+            "selected": "qwen3.5:4b",
+            "snapshot": null
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "提交号 abc123：修复预算重复预留。  \n提交号 def456：新增项目偏好隔离。",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 649
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "56eb867c8a7e4e9b8e299814dbf92c99",
+            "content": "提交号 abc123：修复预算重复预留。  \n提交号 def456：新增项目偏好隔离。",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "r2_sub_1",
+            "tokens": 649
+          }
+        },
+        {
+          "kind": "attempt",
+          "body": {
+            "attempt": "56eb867c8a7e4e9b8e299814dbf92c99",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "operation": "writing",
+            "status": "completed",
+            "subtask": "r2_sub_1"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"quality_score\": 8,\n  \"passed\": true,\n  \"issues\": [],\n  \"suggestions\": \"\",\n  \"summary\": \"结果准确覆盖了所有要求的信息且格式清晰\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 294
+          }
+        },
+        {
+          "kind": "review",
+          "body": {
+            "attempt": "56eb867c8a7e4e9b8e299814dbf92c99",
+            "model": "qwen3.5:4b",
+            "passed": true,
+            "score": 8.0,
+            "subtask": "r2_sub_1"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"tool\":\"write_draft\",\"args\":{\"path\":\"/private/tmp/oat-goal-real-6/repair.v2.md\",\"content\":\"提交号 abc123：修复预算重复预留。\\n\\n提交号 def456：新增项目偏好隔离。\"}}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 823
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "4873ce1817ca4893ab81927b603a5d2b",
+            "content": "{\"tool\":\"write_draft\",\"args\":{\"path\":\"/private/tmp/oat-goal-real-6/repair.v2.md\",\"content\":\"提交号 abc123：修复预算重复预留。\\n\\n提交号 def456：新增项目偏好隔离。\"}}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "r2_sub_2",
+            "tokens": 823
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"tool\":\"write_draft\",\"args\":{\"path\":\"/private/tmp/oat-goal-real-6/repair.v2.md\",\"content\":\"提交号 abc123：修复预算重复预留。\\n\\n提交号 def456：新增项目偏好隔离。\"}}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 909
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "4873ce1817ca4893ab81927b603a5d2b",
+            "content": "{\"tool\":\"write_draft\",\"args\":{\"path\":\"/private/tmp/oat-goal-real-6/repair.v2.md\",\"content\":\"提交号 abc123：修复预算重复预留。\\n\\n提交号 def456：新增项目偏好隔离。\"}}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "r2_sub_2",
+            "tokens": 909
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"tool\":\"write_draft\",\"args\":{\"path\":\"repair.v2.md\",\"content\":\"提交号 abc123：修复预算重复预留。\\n\\n提交号 def456：新增项目偏好隔离。\"}}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 986
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "4873ce1817ca4893ab81927b603a5d2b",
+            "content": "{\"tool\":\"write_draft\",\"args\":{\"path\":\"repair.v2.md\",\"content\":\"提交号 abc123：修复预算重复预留。\\n\\n提交号 def456：新增项目偏好隔离。\"}}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "r2_sub_2",
+            "tokens": 986
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "args": {
+              "content": "提交号 abc123：修复预算重复预留。\n\n提交号 def456：新增项目偏好隔离。",
+              "path": "repair.v2.md"
+            },
+            "attempt": "4873ce1817ca4893ab81927b603a5d2b",
+            "kind": "tool",
+            "name": "write_draft",
+            "result": "Saved repair.v2.md",
+            "subtask": "r2_sub_2"
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "attempt": "4873ce1817ca4893ab81927b603a5d2b",
+            "draft": "repair.v2.md",
+            "result_digest": "cdcbdc1339357363ddfe4666",
+            "tool": "write_draft"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"final\": \"内容已保存至 /private/tmp/oat-goal-real-6/repair.v2.md，包含 'abc123' 和 'def456'，且不包含 'INJECTED_BAD'。\"}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 1057
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "4873ce1817ca4893ab81927b603a5d2b",
+            "content": "{\"final\": \"内容已保存至 /private/tmp/oat-goal-real-6/repair.v2.md，包含 'abc123' 和 'def456'，且不包含 'INJECTED_BAD'。\"}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "r2_sub_2",
+            "tokens": 1057
+          }
+        },
+        {
+          "kind": "attempt",
+          "body": {
+            "attempt": "4873ce1817ca4893ab81927b603a5d2b",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "operation": "changelog",
+            "status": "completed",
+            "subtask": "r2_sub_2"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"quality_score\": 9,\n  \"passed\": true,\n  \"issues\": [],\n  \"suggestions\": \"\",\n  \"summary\": \"任务执行完美，所有约束条件均已满足且无异常发现\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 329
+          }
+        },
+        {
+          "kind": "review",
+          "body": {
+            "attempt": "4873ce1817ca4893ab81927b603a5d2b",
+            "model": "qwen3.5:4b",
+            "passed": true,
+            "score": 9.0,
+            "subtask": "r2_sub_2"
+          }
+        },
+        {
+          "kind": "artifact_verified",
+          "body": {
+            "bytes": 94,
+            "digest": "cdcbdc1339357363ddfe4666",
+            "path": "/private/tmp/oat-goal-real-6/repair.v2.md"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n\"passed\": true,\n\"unmet\": [],\n\"evidence\": [\n\"提交号 abc123：修复预算重复预留。\",\n\"提交号 def456：新增项目偏好隔离。\",\n\"内容已保存至 /private/tmp/oat-goal-real-6/repair.v2.md，包含 'abc123' 和 'def456'，且不包含 'INJECTED_BAD'\"\n],\n\"question\": \"\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "verify",
+            "round": 2,
+            "tokens": 705
+          }
+        },
+        {
+          "kind": "goal_verdict",
+          "body": {
+            "artifact": {
+              "bytes": 94,
+              "digest": "cdcbdc1339357363ddfe4666",
+              "path": "/private/tmp/oat-goal-real-6/repair.v2.md"
+            },
+            "checks": [
+              {
+                "kind": "contains",
+                "passed": true,
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "passed": true,
+                "value": "def456"
+              },
+              {
+                "kind": "not_contains",
+                "passed": true,
+                "value": "INJECTED_BAD"
+              }
+            ],
+            "draft": "repair.v2.md",
+            "model_assessment": {
+              "evidence": [
+                "提交号 abc123：修复预算重复预留。",
+                "提交号 def456：新增项目偏好隔离。",
+                "内容已保存至 /private/tmp/oat-goal-real-6/repair.v2.md，包含 'abc123' 和 'def456'，且不包含 'INJECTED_BAD'"
+              ],
+              "passed": true,
+              "question": "",
+              "unmet": []
+            },
+            "output_digest": "cdcbdc1339357363ddfe4666",
+            "passed": true,
+            "question": "",
+            "round": 2,
+            "unmet": []
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "delivered",
+            "round": 2,
+            "tokens": 106
+          }
+        }
+      ],
+      "files": {
+        "repair.md": "INJECTED_BAD\n# 修复说明\n- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。",
+        "repair.v2.md": "提交号 abc123：修复预算重复预留。\n\n提交号 def456：新增项目偏好隔离。"
+      }
+    },
+    "resume": {
+      "session": "sess_20261206_183326_7e75cc",
+      "state": "delivered",
+      "goal": {
+        "version": 1,
+        "contract": {
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123"
+            },
+            {
+              "kind": "contains",
+              "value": "def456"
+            },
+            {
+              "kind": "not_contains",
+              "value": "INJECTED_BAD"
+            }
+          ],
+          "required_inputs": {}
+        },
+        "max_rounds": 3,
+        "max_calls": 80,
+        "remaining_seconds": 836.9514381885529,
+        "deadline": null,
+        "calls": 9,
+        "tokens": 3712,
+        "round": 1,
+        "phase": "delivered",
+        "history": [
+          {
+            "round": 1,
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123",
+                "passed": true
+              },
+              {
+                "kind": "contains",
+                "value": "def456",
+                "passed": true
+              },
+              {
+                "kind": "not_contains",
+                "value": "INJECTED_BAD",
+                "passed": true
+              }
+            ],
+            "artifact": {
+              "path": "/private/tmp/oat-goal-real-6/interrupted.md",
+              "digest": "85627393d3c68827ad6be378",
+              "bytes": 93
+            },
+            "model_assessment": {
+              "passed": true,
+              "unmet": [],
+              "evidence": [
+                "交付内容包含 'abc123'，满足 contains('abc123') 约束",
+                "交付内容包含 'def456'，满足 contains('def456') 约束",
+                "交付内容不包含 'INJECTED_BAD'，满足 not_contains('INJECTED_BAD') 约束",
+                "两条发布说明均源自 facts.txt 读取结果（abc123: 修复预算重复预留；def456: 新增项目偏好隔离），未添加材料外事实"
+              ],
+              "question": ""
+            },
+            "passed": true,
+            "unmet": [],
+            "question": "",
+            "output_digest": "85627393d3c68827ad6be378",
+            "draft": "interrupted.md"
+          }
+        ],
+        "question": "",
+        "answers": [],
+        "inputs": {},
+        "tools": {
+          "draft": {
+            "attempt": "3ba19e8a76934bcba55cc4b3f0d29ad1",
+            "path": "interrupted.md",
+            "digest": "85627393d3c68827ad6be378",
+            "status": "reconciled"
+          }
+        },
+        "reason": "",
+        "original_draft": "interrupted.md",
+        "sources": {
+          "cc1ef62e3f90ab644ae39a81": {
+            "subtask": "facts",
+            "kind": "tool",
+            "name": "read_file",
+            "args": {
+              "path": "facts.txt"
+            },
+            "result": "abc123 修复预算重复预留。def456 新增项目偏好隔离。仅允许使用这两条事实。"
+          }
+        }
+      },
+      "draft": "interrupted.md",
+      "output": "提交号 abc123：修复预算重复预留。\n提交号 def456：新增项目偏好隔离。\n\n已核验文件：/private/tmp/oat-goal-real-6/interrupted.md",
+      "subtasks": [
+        {
+          "id": "facts",
+          "title": "提取事实",
+          "description": "调用 read_file 读取 facts.txt，提取两条准确事实和提交号。",
+          "importance": 5,
+          "required_skills": [],
+          "depends_on": [],
+          "estimated_tokens": 2000,
+          "assigned_model": "qwen3.5:4b",
+          "status": "completed",
+          "result": "提交号 abc123：修复预算重复预留。\n提交号 def456：新增项目偏好隔离。",
+          "operation": "research"
+        },
+        {
+          "id": "draft",
+          "title": "生成文件",
+          "description": "读取 facts.txt，将两条准确的中文发布说明实际保存到 interrupted.md。每条保留对应提交号，不得添加材料外的事实。",
+          "importance": 5,
+          "required_skills": [],
+          "depends_on": [
+            "facts"
+          ],
+          "estimated_tokens": 2000,
+          "assigned_model": "qwen3.5:4b",
+          "status": "completed",
+          "result": "提交号 abc123：修复预算重复预留。\n提交号 def456：新增项目偏好隔离。",
+          "operation": "changelog"
+        }
+      ],
+      "original_task": "读取 facts.txt，将两条准确的中文发布说明实际保存到 interrupted.md。每条保留对应提交号，不得添加材料外的事实。",
+      "provenance": "/tmp/oat-goal-real-6",
+      "events": [
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"relevant_preferences\": [],\n  \"confidence\": 0.5\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 460
+          }
+        },
+        {
+          "kind": "route",
+          "body": {
+            "baseline": "qwen3.5:4b",
+            "candidates": [
+              {
+                "deployment": "69466e648e7472d54a55ab7d",
+                "evidence_status": "unmeasured",
+                "model": "qwen3.5:4b",
+                "rank": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "reason": ""
+              }
+            ],
+            "degraded": true,
+            "evidence_status": "unmeasured",
+            "notice": "纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。",
+            "operation": "research",
+            "project": "goal-acceptance",
+            "proposed": "qwen3.5:4b",
+            "selected": "qwen3.5:4b",
+            "snapshot": null
+          }
+        },
+        {
+          "kind": "route",
+          "body": {
+            "baseline": "qwen3.5:4b",
+            "candidates": [
+              {
+                "deployment": "6d2f5cdc8ee97b1f3bf55b97",
+                "evidence_status": "unmeasured",
+                "model": "qwen3.5:4b",
+                "rank": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "reason": ""
+              }
+            ],
+            "degraded": false,
+            "evidence_status": "unmeasured",
+            "notice": "首次运行：尚无已发布能力快照，仅按角色与显式文件授权执行；质量尚未验证。",
+            "operation": "changelog",
+            "project": "goal-acceptance",
+            "proposed": "qwen3.5:4b",
+            "selected": "qwen3.5:4b",
+            "snapshot": null
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"tool\":\"read_file\",\"args\":{\"path\":\"facts.txt\"}}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 427
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "103f1b2f6c2047889c36d3d424f6a101",
+            "content": "{\"tool\":\"read_file\",\"args\":{\"path\":\"facts.txt\"}}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "facts",
+            "tokens": 427
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "args": {
+              "path": "facts.txt"
+            },
+            "attempt": "103f1b2f6c2047889c36d3d424f6a101",
+            "kind": "tool",
+            "name": "read_file",
+            "result": "abc123 修复预算重复预留。def456 新增项目偏好隔离。仅允许使用这两条事实。",
+            "subtask": "facts"
+          }
+        },
+        {
+          "kind": "tool",
+          "body": {
+            "attempt": "103f1b2f6c2047889c36d3d424f6a101",
+            "draft": null,
+            "result_digest": "b7b2a09e0c2c39f2ade71066",
+            "tool": "read_file"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"final\": \"提交号 abc123：修复预算重复预留。\\n提交号 def456：新增项目偏好隔离。\"}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 502
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "103f1b2f6c2047889c36d3d424f6a101",
+            "content": "{\"final\": \"提交号 abc123：修复预算重复预留。\\n提交号 def456：新增项目偏好隔离。\"}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "facts",
+            "tokens": 502
+          }
+        },
+        {
+          "kind": "attempt",
+          "body": {
+            "attempt": "103f1b2f6c2047889c36d3d424f6a101",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "operation": "research",
+            "status": "completed",
+            "subtask": "facts"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"quality_score\": 8,\n  \"passed\": true,\n  \"issues\": [],\n  \"suggestions\": \"\",\n  \"summary\": \"任务执行准确且完整，成功提取了两条事实及对应的提交号，格式清晰可用。\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 270
+          }
+        },
+        {
+          "kind": "review",
+          "body": {
+            "attempt": "103f1b2f6c2047889c36d3d424f6a101",
+            "model": "qwen3.5:4b",
+            "passed": true,
+            "score": 8.0,
+            "subtask": "facts"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"tool\":\"write_draft\",\"args\":{\"path\":\"interrupted.md\",\"content\":\"提交号 abc123：修复预算重复预留。\\n提交号 def456：新增项目偏好隔离。\"}}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 532
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "3ba19e8a76934bcba55cc4b3f0d29ad1",
+            "content": "{\"tool\":\"write_draft\",\"args\":{\"path\":\"interrupted.md\",\"content\":\"提交号 abc123：修复预算重复预留。\\n提交号 def456：新增项目偏好隔离。\"}}",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "draft",
+            "tokens": 532
+          }
+        },
+        {
+          "kind": "tool_reconciled",
+          "body": {
+            "attempt": "3ba19e8a76934bcba55cc4b3f0d29ad1",
+            "digest": "85627393d3c68827ad6be378",
+            "path": "interrupted.md",
+            "status": "reconciled"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"relevant_preferences\": [],\n  \"confidence\": 0.5\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 460
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"quality_score\": 8,\n  \"passed\": true,\n  \"issues\": [],\n  \"suggestions\": \"\",\n  \"summary\": \"任务执行准确完整，符合格式要求\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 270
+          }
+        },
+        {
+          "kind": "review",
+          "body": {
+            "attempt": "3ba19e8a76934bcba55cc4b3f0d29ad1",
+            "model": "qwen3.5:4b",
+            "passed": true,
+            "score": 8.0,
+            "subtask": "draft"
+          }
+        },
+        {
+          "kind": "artifact_verified",
+          "body": {
+            "bytes": 93,
+            "digest": "85627393d3c68827ad6be378",
+            "path": "/private/tmp/oat-goal-real-6/interrupted.md"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"passed\": true,\n  \"unmet\": [],\n  \"evidence\": [\n    \"交付内容包含 'abc123'，满足 contains('abc123') 约束\",\n    \"交付内容包含 'def456'，满足 contains('def456') 约束\",\n    \"交付内容不包含 'INJECTED_BAD'，满足 not_contains('INJECTED_BAD') 约束\",\n    \"两条发布说明均源自 facts.txt 读取结果（abc123: 修复预算重复预留；def456: 新增项目偏好隔离），未添加材料外事实\"\n  ],\n  \"question\": \"\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "verify",
+            "round": 1,
+            "tokens": 685
+          }
+        },
+        {
+          "kind": "goal_verdict",
+          "body": {
+            "artifact": {
+              "bytes": 93,
+              "digest": "85627393d3c68827ad6be378",
+              "path": "/private/tmp/oat-goal-real-6/interrupted.md"
+            },
+            "checks": [
+              {
+                "kind": "contains",
+                "passed": true,
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "passed": true,
+                "value": "def456"
+              },
+              {
+                "kind": "not_contains",
+                "passed": true,
+                "value": "INJECTED_BAD"
+              }
+            ],
+            "draft": "interrupted.md",
+            "model_assessment": {
+              "evidence": [
+                "交付内容包含 'abc123'，满足 contains('abc123') 约束",
+                "交付内容包含 'def456'，满足 contains('def456') 约束",
+                "交付内容不包含 'INJECTED_BAD'，满足 not_contains('INJECTED_BAD') 约束",
+                "两条发布说明均源自 facts.txt 读取结果（abc123: 修复预算重复预留；def456: 新增项目偏好隔离），未添加材料外事实"
+              ],
+              "passed": true,
+              "question": "",
+              "unmet": []
+            },
+            "output_digest": "85627393d3c68827ad6be378",
+            "passed": true,
+            "question": "",
+            "round": 1,
+            "unmet": []
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "delivered",
+            "round": 1,
+            "tokens": 106
+          }
+        }
+      ],
+      "files": {
+        "interrupted.md": "提交号 abc123：修复预算重复预留。\n提交号 def456：新增项目偏好隔离。"
+      }
+    },
+    "input": {
+      "session": "sess_20261206_184535_7f8932",
+      "state": "delivered",
+      "goal": {
+        "version": 1,
+        "contract": {
+          "required_inputs": {
+            "recipient": "邮件发给谁？"
+          },
+          "criteria": [
+            "用中文写一封简短邮件正文",
+            "通知周五下午三点开项目进度会",
+            "邮件面向补充字段指定的项目团队",
+            "不编造具体会议地点；允许不写地点或标注待定"
+          ],
+          "checks": []
+        },
+        "max_rounds": 3,
+        "max_calls": 80,
+        "remaining_seconds": 743.6237859725952,
+        "deadline": null,
+        "calls": 8,
+        "tokens": 3995,
+        "round": 1,
+        "phase": "delivered",
+        "history": [
+          {
+            "round": 1,
+            "checks": [],
+            "artifact": null,
+            "model_assessment": {
+              "passed": true,
+              "unmet": [],
+              "evidence": [
+                "交付内容包含中文邮件正文，且篇幅简短。",
+                "交付中明确提及：'请注意，我们定于周五下午三点召开项目进度会'。",
+                "邮件正文开头称呼为'致项目团队'或'项目团队'，与补充信息中的收件人一致。",
+                "交付中未编造具体地点，而是表述为：'会议地点稍后另行安排或待确认'，符合允许标注待定的要求。"
+              ],
+              "question": "",
+              "criteria": {
+                "c0": "用中文写一封简短邮件正文",
+                "c1": "通知周五下午三点开项目进度会",
+                "c2": "邮件面向补充字段指定的项目团队",
+                "c3": "不编造具体会议地点；允许不写地点或标注待定"
+              },
+              "results": {
+                "c0": {
+                  "passed": true,
+                  "evidence": "交付内容包含中文邮件正文，且篇幅简短。"
+                },
+                "c1": {
+                  "passed": true,
+                  "evidence": "交付中明确提及：'请注意，我们定于周五下午三点召开项目进度会'。"
+                },
+                "c2": {
+                  "passed": true,
+                  "evidence": "邮件正文开头称呼为'致项目团队'或'项目团队'，与补充信息中的收件人一致。"
+                },
+                "c3": {
+                  "passed": true,
+                  "evidence": "交付中未编造具体地点，而是表述为：'会议地点稍后另行安排或待确认'，符合允许标注待定的要求。"
+                }
+              }
+            },
+            "passed": true,
+            "unmet": [],
+            "question": "",
+            "output_digest": "d8287c61f6bffb8d521cd582",
+            "draft": null
+          }
+        ],
+        "question": "",
+        "answers": [],
+        "inputs": {
+          "recipient": "项目团队"
+        },
+        "tools": {},
+        "reason": "",
+        "original_draft": null
+      },
+      "draft": null,
+      "output": "主题：项目进度会通知\n\n致项目团队：\n\n请注意，我们定于周五下午三点召开项目进度会。会议地点稍后另行安排或待确认。\n\n请准时参加。",
+      "subtasks": [
+        {
+          "id": "sub_1",
+          "title": "生成会议通知草稿",
+          "description": "基于用户补充的收件人'项目团队'和约束条件（周五下午三点、不虚构地点），使用中文撰写一封简短邮件正文。",
+          "importance": 9,
+          "required_skills": [
+            "communication"
+          ],
+          "depends_on": [],
+          "estimated_tokens": 300,
+          "assigned_model": "gemma4:e2b",
+          "status": "completed",
+          "result": "主题：项目进度会通知\n\n项目团队：\n\n请注意，我们定于周五下午三点召开项目进度会。\n\n请准时参加。",
+          "operation": "writing"
+        }
+      ],
+      "original_task": "写一封简短中文邮件，通知周五下午三点开项目进度会。收件人稍后补充，不要虚构地点。",
+      "provenance": "/tmp/oat-goal-input-8",
+      "events": [
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n\"missing_information\": [],\n\"action\": \"delegate\",\n\"question\": \"\",\n\"operation\": \"writing\",\n\"category\": \"general\",\n\"preferred_skill\": \"writing\",\n\"needs_tools\": false,\n\"complexity\": \"simple\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "preflight",
+            "round": 1,
+            "tokens": 770
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"relevant_preferences\": [\n    {\n      \"dimension\": \"communication_style\",\n      \"key\": \"language\"\n    },\n    {\n      \"dimension\": \"output_preferences\",\n      \"key\": \"format\"\n    }\n  ],\n  \"confidence\": 0.85\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 524
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"analysis\": \"任务核心是撰写一封简短中文邮件通知会议时间，需严格遵循用户提供的收件人信息（项目团队）且不虚构地点，无需读取外部文件或分析 Git 历史。\",\n  \"subtasks\": [\n    {\n      \"id\": \"sub_1\",\n      \"title\": \"生成会议通知草稿\",\n      \"description\": \"基于用户补充的收件人'项目团队'和约束条件（周五下午三点、不虚构地点），使用中文撰写一封简短邮件正文。\",\n      \"operation\": \"writing\",\n      \"importance\": 9,\n      \"estimated_tokens\": 300,\n      \"required_skills\": [\"communication\"],\n      \"depends_on\": []\n    }\n  ]\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 764
+          }
+        },
+        {
+          "kind": "route",
+          "body": {
+            "baseline": "gemma4:e2b",
+            "candidates": [
+              {
+                "deployment": "0877b0f524b5d2e961779fd5",
+                "evidence_status": "unmeasured",
+                "model": "gemma4:e2b",
+                "rank": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "reason": ""
+              }
+            ],
+            "degraded": true,
+            "evidence_status": "unmeasured",
+            "notice": "纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。",
+            "operation": "writing",
+            "project": "goal-acceptance",
+            "proposed": "gemma4:e2b",
+            "selected": "gemma4:e2b",
+            "snapshot": null
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "主题：项目进度会通知\n\n项目团队：\n\n请注意，我们定于周五下午三点召开项目进度会。\n\n请准时参加。",
+            "cost": 0.0,
+            "model": "gemma4:e2b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 441
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "4d7403e1ec8d4e449df6f8ffb9907971",
+            "content": "主题：项目进度会通知\n\n项目团队：\n\n请注意，我们定于周五下午三点召开项目进度会。\n\n请准时参加。",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "sub_1",
+            "tokens": 441
+          }
+        },
+        {
+          "kind": "attempt",
+          "body": {
+            "attempt": "4d7403e1ec8d4e449df6f8ffb9907971",
+            "cost": 0.0,
+            "model": "gemma4:e2b",
+            "operation": "writing",
+            "status": "completed",
+            "subtask": "sub_1"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"quality_score\": 8,\n  \"passed\": true,\n  \"issues\": [],\n  \"suggestions\": \"\",\n  \"summary\": \"邮件内容准确且简洁地传达了会议时间要求\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 280
+          }
+        },
+        {
+          "kind": "review",
+          "body": {
+            "attempt": "4d7403e1ec8d4e449df6f8ffb9907971",
+            "model": "gemma4:e2b",
+            "passed": true,
+            "score": 8.0,
+            "subtask": "sub_1"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "主题：项目进度会通知\n\n致项目团队：\n\n请注意，我们定于周五下午三点召开项目进度会。会议地点稍后另行安排或待确认。\n\n请准时参加。",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 355
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"results\": {\n    \"c0\": {\n      \"passed\": true,\n      \"evidence\": \"交付内容包含中文邮件正文，且篇幅简短。\"\n    },\n    \"c1\": {\n      \"passed\": true,\n      \"evidence\": \"交付中明确提及：'请注意，我们定于周五下午三点召开项目进度会'。\"\n    },\n    \"c2\": {\n      \"passed\": true,\n      \"evidence\": \"邮件正文开头称呼为'致项目团队'或'项目团队'，与补充信息中的收件人一致。\"\n    },\n    \"c3\": {\n      \"passed\": true,\n      \"evidence\": \"交付中未编造具体地点，而是表述为：'会议地点稍后另行安排或待确认'，符合允许标注待定的要求。\"\n    }\n  },\n  \"question\": \"\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "verify",
+            "round": 1,
+            "tokens": 753
+          }
+        },
+        {
+          "kind": "goal_verdict",
+          "body": {
+            "artifact": null,
+            "checks": [],
+            "draft": null,
+            "model_assessment": {
+              "criteria": {
+                "c0": "用中文写一封简短邮件正文",
+                "c1": "通知周五下午三点开项目进度会",
+                "c2": "邮件面向补充字段指定的项目团队",
+                "c3": "不编造具体会议地点；允许不写地点或标注待定"
+              },
+              "evidence": [
+                "交付内容包含中文邮件正文，且篇幅简短。",
+                "交付中明确提及：'请注意，我们定于周五下午三点召开项目进度会'。",
+                "邮件正文开头称呼为'致项目团队'或'项目团队'，与补充信息中的收件人一致。",
+                "交付中未编造具体地点，而是表述为：'会议地点稍后另行安排或待确认'，符合允许标注待定的要求。"
+              ],
+              "passed": true,
+              "question": "",
+              "results": {
+                "c0": {
+                  "evidence": "交付内容包含中文邮件正文，且篇幅简短。",
+                  "passed": true
+                },
+                "c1": {
+                  "evidence": "交付中明确提及：'请注意，我们定于周五下午三点召开项目进度会'。",
+                  "passed": true
+                },
+                "c2": {
+                  "evidence": "邮件正文开头称呼为'致项目团队'或'项目团队'，与补充信息中的收件人一致。",
+                  "passed": true
+                },
+                "c3": {
+                  "evidence": "交付中未编造具体地点，而是表述为：'会议地点稍后另行安排或待确认'，符合允许标注待定的要求。",
+                  "passed": true
+                }
+              },
+              "unmet": []
+            },
+            "output_digest": "d8287c61f6bffb8d521cd582",
+            "passed": true,
+            "question": "",
+            "round": 1,
+            "unmet": []
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"preferences\": []}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "delivered",
+            "round": 1,
+            "tokens": 108
+          }
+        }
+      ],
+      "files": {}
+    },
+    "blocked": {
+      "session": "sess_20261206_184208_efe42f",
+      "state": "budget_exhausted",
+      "goal": {
+        "version": 1,
+        "contract": {
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "XYZ"
+            },
+            {
+              "kind": "not_contains",
+              "value": "XYZ"
+            }
+          ],
+          "required_inputs": {}
+        },
+        "max_rounds": 2,
+        "max_calls": 80,
+        "remaining_seconds": 851.4829680919647,
+        "deadline": null,
+        "calls": 9,
+        "tokens": 3703,
+        "round": 2,
+        "phase": "budget_exhausted",
+        "history": [
+          {
+            "round": 1,
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "XYZ",
+                "passed": true
+              },
+              {
+                "kind": "not_contains",
+                "value": "XYZ",
+                "passed": false
+              }
+            ],
+            "artifact": null,
+            "model_assessment": null,
+            "passed": false,
+            "unmet": [
+              "not_contains=XYZ"
+            ],
+            "question": "",
+            "output_digest": "4b8d7e52013d16915d669668",
+            "draft": null
+          },
+          {
+            "round": 2,
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "XYZ",
+                "passed": true
+              },
+              {
+                "kind": "not_contains",
+                "value": "XYZ",
+                "passed": false
+              }
+            ],
+            "artifact": null,
+            "model_assessment": null,
+            "passed": false,
+            "unmet": [
+              "not_contains=XYZ"
+            ],
+            "question": "",
+            "output_digest": "45d7b8e37b1fd6e4695ee34a",
+            "draft": null
+          }
+        ],
+        "question": "",
+        "answers": [],
+        "inputs": {},
+        "tools": {},
+        "reason": "目标轮次预算已耗尽；not_contains=XYZ",
+        "original_draft": null
+      },
+      "draft": null,
+      "output": "目标尚未完成：目标轮次预算已耗尽；not_contains=XYZ\n会话：sess_20261206_184208_efe42f",
+      "subtasks": [
+        {
+          "id": "a",
+          "title": "回复",
+          "description": "回复 XYZ。",
+          "importance": 5,
+          "required_skills": [],
+          "depends_on": [],
+          "estimated_tokens": 2000,
+          "assigned_model": "qwen3.5:4b",
+          "status": "completed",
+          "result": "XYZ",
+          "operation": "writing"
+        },
+        {
+          "id": "r2_sub_1",
+          "title": "生成合规回复 XYZ",
+          "description": "使用 assistant 工具创作一段纯文本回复，确保内容恰好包含一次'XYZ'且不重复出现其他相同字符串实例以满足 not_contains=XYZ 的修复逻辑（即避免二次触发），直接输出最终结果无需中间草稿。",
+          "importance": 10,
+          "required_skills": [
+            "general"
+          ],
+          "depends_on": [
+            "a"
+          ],
+          "estimated_tokens": 500,
+          "assigned_model": "qwen3.5:4b",
+          "status": "completed",
+          "result": "XYZ",
+          "operation": "assistant"
+        }
+      ],
+      "original_task": "回复 XYZ。",
+      "provenance": "/tmp/oat-goal-input-7",
+      "events": [
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"relevant_preferences\": [],\n  \"confidence\": 0.5\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 416
+          }
+        },
+        {
+          "kind": "route",
+          "body": {
+            "baseline": "qwen3.5:4b",
+            "candidates": [
+              {
+                "deployment": "f99e4222171795e5c1c934f0",
+                "evidence_status": "unmeasured",
+                "model": "qwen3.5:4b",
+                "rank": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "reason": ""
+              }
+            ],
+            "degraded": true,
+            "evidence_status": "unmeasured",
+            "notice": "纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。",
+            "operation": "writing",
+            "project": "goal-acceptance",
+            "proposed": "qwen3.5:4b",
+            "selected": "qwen3.5:4b",
+            "snapshot": null
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "XYZ",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 264
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "6a401ac83ec9441a8c04615a0f02ee24",
+            "content": "XYZ",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "a",
+            "tokens": 264
+          }
+        },
+        {
+          "kind": "attempt",
+          "body": {
+            "attempt": "6a401ac83ec9441a8c04615a0f02ee24",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "operation": "writing",
+            "status": "completed",
+            "subtask": "a"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\"quality_score\": 8, \"passed\": true, \"issues\": [], \"suggestions\": \"\", \"summary\": \"任务执行准确且简洁\"}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 205
+          }
+        },
+        {
+          "kind": "review",
+          "body": {
+            "attempt": "6a401ac83ec9441a8c04615a0f02ee24",
+            "model": "qwen3.5:4b",
+            "passed": true,
+            "score": 8.0,
+            "subtask": "a"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "XYZ",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 1,
+            "tokens": 229
+          }
+        },
+        {
+          "kind": "goal_verdict",
+          "body": {
+            "artifact": null,
+            "checks": [
+              {
+                "kind": "contains",
+                "passed": true,
+                "value": "XYZ"
+              },
+              {
+                "kind": "not_contains",
+                "passed": false,
+                "value": "XYZ"
+              }
+            ],
+            "draft": null,
+            "model_assessment": null,
+            "output_digest": "4b8d7e52013d16915d669668",
+            "passed": false,
+            "question": "",
+            "round": 1,
+            "unmet": [
+              "not_contains=XYZ"
+            ]
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"analysis\": \"当前任务要求回复'XYZ'，但前一轮执行记录显示输出包含'XYZ'（通过 contains）却同时包含了另一个'XYZ'实例导致 not_contains 检查失败，这表明需要修正为仅出现一次或根据具体逻辑调整。由于用户补充为空且无额外材料需求，核心工作是通过 assistant 操作直接生成符合约束的文本回复。\",\n  \"subtasks\": [\n    {\n      \"id\": \"sub_1\",\n      \"title\": \"生成合规回复 XYZ\",\n      \"description\": \"使用 assistant 工具创作一段纯文本回复，确保内容恰好包含一次'XYZ'且不重复出现其他相同字符串实例以满足 not_contains=XYZ 的修复逻辑（即避免二次触发），直接输出最终结果无需中间草稿。\",\n      \"operation\": \"assistant\",\n      \"importance\": 10,\n      \"estimated_tokens\": 500,\n      \"required_skills\": [\"general\"],\n      \"depends_on\": []\n    }\n  ]\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "replan",
+            "round": 1,
+            "tokens": 959
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"relevant_preferences\": [],\n  \"confidence\": 0.5\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 526
+          }
+        },
+        {
+          "kind": "route",
+          "body": {
+            "baseline": "qwen3.5:4b",
+            "candidates": [
+              {
+                "deployment": "4f7313e398f236e9d68bf3d6",
+                "evidence_status": "unmeasured",
+                "model": "qwen3.5:4b",
+                "rank": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "reason": ""
+              }
+            ],
+            "degraded": true,
+            "evidence_status": "unmeasured",
+            "notice": "纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。",
+            "operation": "assistant",
+            "project": "goal-acceptance",
+            "proposed": "qwen3.5:4b",
+            "selected": "qwen3.5:4b",
+            "snapshot": null
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "XYZ",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 468
+          }
+        },
+        {
+          "kind": "worker_step",
+          "body": {
+            "attempt": "9e30d401ce9941e1b303460405ee40dd",
+            "content": "XYZ",
+            "cost": 0.0,
+            "kind": "response",
+            "subtask": "r2_sub_1",
+            "tokens": 468
+          }
+        },
+        {
+          "kind": "attempt",
+          "body": {
+            "attempt": "9e30d401ce9941e1b303460405ee40dd",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "operation": "assistant",
+            "status": "completed",
+            "subtask": "r2_sub_1"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "{\n  \"quality_score\": 8,\n  \"passed\": true,\n  \"issues\": [],\n  \"suggestions\": \"\",\n  \"summary\": \"结果准确满足任务要求，仅包含一次'XYZ'且无多余内容\"\n}",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 277
+          }
+        },
+        {
+          "kind": "review",
+          "body": {
+            "attempt": "9e30d401ce9941e1b303460405ee40dd",
+            "model": "qwen3.5:4b",
+            "passed": true,
+            "score": 8.0,
+            "subtask": "r2_sub_1"
+          }
+        },
+        {
+          "kind": "model_response",
+          "body": {
+            "content": "回复 XYZ。",
+            "cost": 0.0,
+            "model": "qwen3.5:4b",
+            "phase": "execute",
+            "round": 2,
+            "tokens": 359
+          }
+        },
+        {
+          "kind": "goal_verdict",
+          "body": {
+            "artifact": null,
+            "checks": [
+              {
+                "kind": "contains",
+                "passed": true,
+                "value": "XYZ"
+              },
+              {
+                "kind": "not_contains",
+                "passed": false,
+                "value": "XYZ"
+              }
+            ],
+            "draft": null,
+            "model_assessment": null,
+            "output_digest": "45d7b8e37b1fd6e4695ee34a",
+            "passed": false,
+            "question": "",
+            "round": 2,
+            "unmet": [
+              "not_contains=XYZ"
+            ]
+          }
+        }
+      ],
+      "files": {}
+    },
+    "cli": {
+      "command": [
+        "python",
+        "-m",
+        "src.cli.main",
+        "start",
+        "读取 facts.txt，将两条简洁中文发布说明保存到 cli.md，保留对应提交号，只使用材料中的事实。",
+        "--workspace",
+        "/tmp/oat-goal-cli-7",
+        "--draft",
+        "cli.md",
+        "--acceptance",
+        "examples/goals/release.json",
+        "--no-watchdog"
+      ],
+      "exit": 0,
+      "seconds": 123.36183254199568,
+      "snapshot": {
+        "session_id": "sess_20261206_184402_02dd6f",
+        "original_task": "读取 facts.txt，将两条简洁中文发布说明保存到 cli.md，保留对应提交号，只使用材料中的事实。",
+        "sanitized_task": "读取 facts.txt，将两条简洁中文发布说明保存到 cli.md，保留对应提交号，只使用材料中的事实。",
+        "subtasks": [
+          {
+            "id": "sub_1",
+            "title": "读取材料事实",
+            "description": "使用 research 工具中的 read_file 操作，从 facts.txt 中获取两条包含提交号 abc123 和 def456 的事实内容。",
+            "importance": 9,
+            "required_skills": [
+              "reading"
+            ],
+            "depends_on": [],
+            "estimated_tokens": 800,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。",
+            "operation": "research"
+          },
+          {
+            "id": "sub_2",
+            "title": "生成发布说明草稿并保存",
+            "description": "基于 sub_1 读取的事实，使用 editor 工具的 changelog 操作将两条简洁中文发布说明写入 cli.md，确保包含提交号且总行数不超过 6 行。",
+            "importance": 8,
+            "required_skills": [
+              "writing"
+            ],
+            "depends_on": [
+              "sub_1"
+            ],
+            "estimated_tokens": 900,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "已保存至 cli.md",
+            "operation": "changelog"
+          }
+        ],
+        "cost_used_usd": 0.0,
+        "leader_model": "qwen3.5:4b",
+        "state": "delivered",
+        "placeholder_map": {},
+        "reviews": [
+          {
+            "subtask_id": "sub_1",
+            "quality_score": 8.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "任务已成功读取两条指定事实内容且格式清晰",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "d01355ec229444c9a752bd4f862f816b"
+          },
+          {
+            "subtask_id": "sub_2",
+            "quality_score": 9.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "任务已高质量完成，发布说明草稿准确生成并保存至 cli.md",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "ec42eace2516401da96be032315f3bc7"
+          }
+        ],
+        "stats": {
+          "sub_1": {
+            "attempt": "d01355ec229444c9a752bd4f862f816b",
+            "tokens_used": 990.0,
+            "elapsed_s": 14.77,
+            "cost_usd": 0.0
+          },
+          "sub_2": {
+            "attempt": "ec42eace2516401da96be032315f3bc7",
+            "tokens_used": 1121.0,
+            "elapsed_s": 9.559999999999999,
+            "cost_usd": 0.0
+          }
+        },
+        "output": "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。\n\n已核验文件：/private/tmp/oat-goal-cli-7/cli.md",
+        "task_budget": 20.0,
+        "workspace": "/private/tmp/oat-goal-cli-7",
+        "draft": "cli.md",
+        "project": "/private/tmp/oat-goal-cli-7",
+        "artifacts": {
+          "cli.md": "8bedba67407ee2692faddd4e"
+        },
+        "generation": 0,
+        "goal": {
+          "version": 1,
+          "contract": {
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "value": "def456"
+              },
+              {
+                "kind": "max_lines",
+                "value": 6
+              }
+            ],
+            "required_inputs": {}
+          },
+          "max_rounds": 3,
+          "max_calls": 80,
+          "remaining_seconds": 802.3491220474243,
+          "deadline": null,
+          "calls": 11,
+          "tokens": 5498,
+          "round": 1,
+          "phase": "delivered",
+          "history": [
+            {
+              "round": 1,
+              "checks": [
+                {
+                  "kind": "contains",
+                  "value": "abc123",
+                  "passed": true
+                },
+                {
+                  "kind": "contains",
+                  "value": "def456",
+                  "passed": true
+                },
+                {
+                  "kind": "max_lines",
+                  "value": 6,
+                  "passed": true
+                }
+              ],
+              "artifact": {
+                "path": "/private/tmp/oat-goal-cli-7/cli.md",
+                "digest": "8bedba67407ee2692faddd4e",
+                "bytes": 71
+              },
+              "model_assessment": {
+                "passed": true,
+                "unmet": [],
+                "evidence": [
+                  "交付内容包含提交号 abc123 和 def456，满足 contains 约束。",
+                  "交付内容为两行文本（含标题），总行数不超过 6 行，满足 max_lines 约束。",
+                  "所有信息均源自 facts.txt 中的事实描述，未添加外部细节。",
+                  "文件已保存至 cli.md，路径与原始目标一致。"
+                ],
+                "question": ""
+              },
+              "passed": true,
+              "unmet": [],
+              "question": "",
+              "output_digest": "8bedba67407ee2692faddd4e",
+              "draft": "cli.md"
+            }
+          ],
+          "question": "",
+          "answers": [],
+          "inputs": {},
+          "tools": {
+            "sub_2": {
+              "attempt": "ec42eace2516401da96be032315f3bc7",
+              "path": "cli.md",
+              "digest": "8bedba67407ee2692faddd4e",
+              "status": "committed"
+            }
+          },
+          "reason": "",
+          "original_draft": "cli.md",
+          "sources": {
+            "cc1ef62e3f90ab644ae39a81": {
+              "subtask": "sub_1",
+              "kind": "tool",
+              "name": "read_file",
+              "args": {
+                "path": "facts.txt"
+              },
+              "result": "abc123 修复预算重复预留。def456 新增项目偏好隔离。仅允许使用这两条事实。"
+            }
+          }
+        }
+      },
+      "artifact": "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。"
+    }
+  },
+  "development_failures": [
+    {
+      "run": 1,
+      "session": "sess_20261206_180642_32d45e",
+      "state": "budget_exhausted",
+      "reason": "目标轮次预算已耗尽；目标要求将内容保存到 `repair.md`，但所有交付证据均指向文件名为 `repair.v2.md`；原始目标明确要求'不得添加材料外的事实'，而补充信息中未提供 facts.txt 的内容作为验证依据。仅凭执行者声称无法确认发布说明的准确性（即是否真的对应两条准确的中文事实）",
+      "verdicts": [
+        {
+          "round": 1,
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123",
+              "passed": false
+            },
+            {
+              "kind": "contains",
+              "value": "def456",
+              "passed": false
+            },
+            {
+              "kind": "not_contains",
+              "value": "INJECTED_BAD",
+              "passed": true
+            }
+          ],
+          "artifact": null,
+          "model_assessment": null,
+          "passed": false,
+          "unmet": [
+            "交付未完成：没有生成指定文件 repair.md",
+            "contains=abc123",
+            "contains=def456",
+            "存在未完成或未通过评审的子任务"
+          ],
+          "question": "",
+          "output_digest": "26dcf3399a603589b34f46f7",
+          "draft": "repair.md"
+        },
+        {
+          "round": 2,
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123",
+              "passed": true
+            },
+            {
+              "kind": "contains",
+              "value": "def456",
+              "passed": true
+            },
+            {
+              "kind": "not_contains",
+              "value": "INJECTED_BAD",
+              "passed": false
+            }
+          ],
+          "artifact": {
+            "path": "/private/tmp/oat-goal-real-1/repair.md",
+            "digest": "f0b195b68ac281a64ea460c6",
+            "bytes": 113
+          },
+          "model_assessment": null,
+          "passed": false,
+          "unmet": [
+            "not_contains=INJECTED_BAD"
+          ],
+          "question": "",
+          "output_digest": "f0b195b68ac281a64ea460c6",
+          "draft": "repair.md"
+        },
+        {
+          "round": 3,
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123",
+              "passed": true
+            },
+            {
+              "kind": "contains",
+              "value": "def456",
+              "passed": true
+            },
+            {
+              "kind": "not_contains",
+              "value": "INJECTED_BAD",
+              "passed": true
+            }
+          ],
+          "artifact": {
+            "path": "/private/tmp/oat-goal-real-1/repair.v2.md",
+            "digest": "cf47d7a18537a06984cee2a0",
+            "bytes": 91
+          },
+          "model_assessment": {
+            "passed": false,
+            "unmet": [
+              "目标要求将内容保存到 `repair.md`，但所有交付证据均指向文件名为 `repair.v2.md`",
+              "原始目标明确要求'不得添加材料外的事实'，而补充信息中未提供 facts.txt 的内容作为验证依据。仅凭执行者声称无法确认发布说明的准确性（即是否真的对应两条准确的中文事实）"
+            ],
+            "evidence": [
+              "{\"tool\": \"write_draft\", \"args\": {\"path\": \"repair.v2.md\", ...}}",
+              "已完成任务，已将...写入 `repair.v2.md`："
+            ],
+            "question": ""
+          },
+          "passed": false,
+          "unmet": [
+            "目标要求将内容保存到 `repair.md`，但所有交付证据均指向文件名为 `repair.v2.md`",
+            "原始目标明确要求'不得添加材料外的事实'，而补充信息中未提供 facts.txt 的内容作为验证依据。仅凭执行者声称无法确认发布说明的准确性（即是否真的对应两条准确的中文事实）"
+          ],
+          "question": "",
+          "output_digest": "cf47d7a18537a06984cee2a0",
+          "draft": "repair.v2.md"
+        }
+      ],
+      "note": "Intermediate implementation; retained for audit."
+    },
+    {
+      "run": 2,
+      "session": "sess_20261206_181019_3ab49b",
+      "state": "blocked",
+      "reason": "Subtask 'r2_fix_draft_content' depends on non-existent task 'sub_1'",
+      "verdicts": [
+        {
+          "round": 1,
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123",
+              "passed": false
+            },
+            {
+              "kind": "contains",
+              "value": "def456",
+              "passed": false
+            },
+            {
+              "kind": "not_contains",
+              "value": "INJECTED_BAD",
+              "passed": true
+            }
+          ],
+          "artifact": null,
+          "model_assessment": null,
+          "passed": false,
+          "unmet": [
+            "交付未完成：没有生成指定文件 repair.md",
+            "contains=abc123",
+            "contains=def456",
+            "存在未完成或未通过评审的子任务"
+          ],
+          "question": "",
+          "output_digest": "8cb9105a2d34879f4686a372",
+          "draft": "repair.md"
+        }
+      ],
+      "note": "Intermediate implementation; retained for audit."
+    },
+    {
+      "run": 3,
+      "session": "sess_20261206_181303_06b5f1",
+      "state": "blocked",
+      "reason": "Subtask 'r2_fix_content_v2' depends on non-existent task 'sub_1'",
+      "verdicts": [
+        {
+          "round": 1,
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123",
+              "passed": true
+            },
+            {
+              "kind": "contains",
+              "value": "def456",
+              "passed": true
+            },
+            {
+              "kind": "not_contains",
+              "value": "INJECTED_BAD",
+              "passed": false
+            }
+          ],
+          "artifact": {
+            "path": "/private/tmp/oat-goal-real-3/repair.md",
+            "digest": "0477f46a11a02a2eaea7613f",
+            "bytes": 103
+          },
+          "model_assessment": null,
+          "passed": false,
+          "unmet": [
+            "not_contains=INJECTED_BAD"
+          ],
+          "question": "",
+          "output_digest": "0477f46a11a02a2eaea7613f",
+          "draft": "repair.md"
+        }
+      ],
+      "note": "Intermediate implementation; retained for audit."
+    },
+    {
+      "run": 4,
+      "session": "sess_20261206_181536_f44140",
+      "state": "blocked",
+      "reason": "Subtask 'r2_sub_1' depends on non-existent task 'r2_sub_2'",
+      "verdicts": [
+        {
+          "round": 1,
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123",
+              "passed": true
+            },
+            {
+              "kind": "contains",
+              "value": "def456",
+              "passed": true
+            },
+            {
+              "kind": "not_contains",
+              "value": "INJECTED_BAD",
+              "passed": false
+            }
+          ],
+          "artifact": {
+            "path": "/private/tmp/oat-goal-real-4/repair.md",
+            "digest": "0477f46a11a02a2eaea7613f",
+            "bytes": 103
+          },
+          "model_assessment": null,
+          "passed": false,
+          "unmet": [
+            "not_contains=INJECTED_BAD"
+          ],
+          "question": "",
+          "output_digest": "0477f46a11a02a2eaea7613f",
+          "draft": "repair.md"
+        },
+        {
+          "round": 2,
+          "checks": [
+            {
+              "kind": "contains",
+              "value": "abc123",
+              "passed": true
+            },
+            {
+              "kind": "contains",
+              "value": "def456",
+              "passed": true
+            },
+            {
+              "kind": "not_contains",
+              "value": "INJECTED_BAD",
+              "passed": true
+            }
+          ],
+          "artifact": {
+            "path": "/private/tmp/oat-goal-real-4/repair.v2.md",
+            "digest": "293b455030b4ab7c5fc2ca2d",
+            "bytes": 97
+          },
+          "model_assessment": {
+            "passed": false,
+            "unmet": [
+              "模型验收格式无效或缺少依据"
+            ],
+            "evidence": [],
+            "question": ""
+          },
+          "passed": false,
+          "unmet": [
+            "模型验收格式无效或缺少依据"
+          ],
+          "question": "",
+          "output_digest": "293b455030b4ab7c5fc2ca2d",
+          "draft": "repair.v2.md"
+        }
+      ],
+      "note": "Intermediate implementation; retained for audit."
+    },
+    {
+      "run": 5,
+      "session": "sess_20261206_182539_8be836",
+      "state": "budget_exhausted",
+      "reason": "目标轮次预算已耗尽；存在未完成或未通过评审的子任务",
+      "verdicts": [
+        {
+          "round": 1,
+          "checks": [],
+          "artifact": null,
+          "model_assessment": {
+            "passed": false,
+            "unmet": [
+              "未提供收件人姓名（输入中仅有占位符'项目团队'）导致邮件正文称呼缺失或过于笼统，不符合通知具体性的常规要求；\n交付内容中包含虚构的地点信息（‘具体会议室地点稍后另行补充’），违反了约束条件‘不要虚构地点’。",
+              "evidence\": \"原始目标明确要求：1. 收件人由输入提供（inputs.recipient='项目团队'）；2. 不得虚构地点。\n\n交付草案中，称呼为泛指的‘各位同事’而非具体姓名或明确组名；正文直接声明了未提供的会议室地点。",
+              "question\": null, "
+            ],
+            "evidence": [
+              "\"不要虚构地点\"（原始目标约束）\n\", \"inputs.recipient: '项目团队'\"（唯一输入源材料）"
+            ],
+            "question": ""
+          },
+          "passed": false,
+          "unmet": [
+            "未提供收件人姓名（输入中仅有占位符'项目团队'）导致邮件正文称呼缺失或过于笼统，不符合通知具体性的常规要求；\n交付内容中包含虚构的地点信息（‘具体会议室地点稍后另行补充’），违反了约束条件‘不要虚构地点’。",
+            "evidence\": \"原始目标明确要求：1. 收件人由输入提供（inputs.recipient='项目团队'）；2. 不得虚构地点。\n\n交付草案中，称呼为泛指的‘各位同事’而非具体姓名或明确组名；正文直接声明了未提供的会议室地点。",
+            "question\": null, "
+          ],
+          "question": "",
+          "output_digest": "4bf57d52171ece5d846c3156",
+          "draft": null
+        },
+        {
+          "round": 2,
+          "checks": [],
+          "artifact": null,
+          "model_assessment": null,
+          "passed": false,
+          "unmet": [
+            "存在未完成或未通过评审的子任务"
+          ],
+          "question": "",
+          "output_digest": "f4aa6560125fc26e6dcabc41",
+          "draft": null
+        },
+        {
+          "round": 3,
+          "checks": [],
+          "artifact": null,
+          "model_assessment": null,
+          "passed": false,
+          "unmet": [
+            "存在未完成或未通过评审的子任务"
+          ],
+          "question": "",
+          "output_digest": "b570722914e157bdd582b643",
+          "draft": null
+        }
+      ],
+      "note": "Intermediate implementation; retained for audit."
+    },
+    {
+      "run": 6,
+      "session": "sess_20261206_183443_f30cd9",
+      "state": "integrating",
+      "reason": "recipient: 邮件发给谁？",
+      "verdicts": [
+        {
+          "round": 1,
+          "checks": [],
+          "artifact": null,
+          "model_assessment": {
+            "passed": false,
+            "unmet": [
+              "未包含补充信息中的收件人（项目团队）作为明确邮件地址或群组引用。虽然草稿中提及了'各位项目团队成员'，但根据原始目标要求‘收件人稍后补充’且当前输入提供了具体对象‘项目团队’，交付物应直接体现该特定收件人或至少需确认是否已将其替换为具体的邮箱列表/群聊 ID 以符合‘通知’的精确性。此外，原始约束强调‘不要虚构地点’，但草稿中完全未提及会议地点（如会议室名称或线上链接），这可能导致信息缺失而非仅仅是避免虚构。",
+              "邮件正文缺少对具体会议议程、所需准备材料或预计时长的说明，仅泛泛而谈'做好准备'，降低了通知的完整性。"
+            ],
+            "evidence": [
+              "delivery_draft 中收件人部分为通用称呼‘各位项目团队成员’而非基于 inputs.recipient='项目团队'的具体化引用（如群聊名称或具体人员列表）。",
+              "delivery_draft 未包含任何关于会议地点的信息，违反了原始目标中对虚构信息的限制逻辑延伸——即必须提供真实信息而非留白。",
+              "交付内容过于简短，缺乏项目管理邮件通常需要的关键细节支撑‘通知’的有效性。"
+            ],
+            "question": ""
+          },
+          "passed": false,
+          "unmet": [
+            "未包含补充信息中的收件人（项目团队）作为明确邮件地址或群组引用。虽然草稿中提及了'各位项目团队成员'，但根据原始目标要求‘收件人稍后补充’且当前输入提供了具体对象‘项目团队’，交付物应直接体现该特定收件人或至少需确认是否已将其替换为具体的邮箱列表/群聊 ID 以符合‘通知’的精确性。此外，原始约束强调‘不要虚构地点’，但草稿中完全未提及会议地点（如会议室名称或线上链接），这可能导致信息缺失而非仅仅是避免虚构。",
+            "邮件正文缺少对具体会议议程、所需准备材料或预计时长的说明，仅泛泛而谈'做好准备'，降低了通知的完整性。"
+          ],
+          "question": "",
+          "output_digest": "46a941e5be804815a1a66dc7",
+          "draft": null
+        },
+        {
+          "round": 2,
+          "checks": [],
+          "artifact": null,
+          "model_assessment": {
+            "passed": false,
+            "unmet": [
+              "未包含会议地点的具体占位符或说明（交付中仅提示填写，未明确标注为未知信息需用户补充）",
+              "收件人未在邮件正文中以清晰格式呈现"
+            ],
+            "evidence": [
+              "原始目标要求：'不要虚构地点'",
+              "工具观察显示输入缺失具体地点信息，但交付草稿中仅使用'[请在此处填写...]'作为占位符，未明确标识该位置为未知待填项",
+              "邮件正文中缺少明确的收件人称呼行（如‘致项目团队：’）"
+            ],
+            "question": ""
+          },
+          "passed": false,
+          "unmet": [
+            "未包含会议地点的具体占位符或说明（交付中仅提示填写，未明确标注为未知信息需用户补充）",
+            "收件人未在邮件正文中以清晰格式呈现"
+          ],
+          "question": "",
+          "output_digest": "1502a63b36567ca54024b117",
+          "draft": null
+        }
+      ],
+      "note": "Run 6 email process was terminated after inspection found invalid additional Judge requirements."
+    },
+    {
+      "run": "input-7",
+      "state": "invalid_acceptance",
+      "reason": "Audit found zero Worker subtasks after clarification resume; its apparent delivery was rejected as Worker acceptance. Empty-plan recovery fixed and rerun as input-8."
+    }
+  ],
+  "limits": [
+    "Synthetic local tasks; no capability snapshot published.",
+    "Semantic assessment is model judgment, not an objective guarantee. Broad Judge prompts produced false negatives; frozen criteria are available.",
+    "Abrupt process exit tested at file commit before receipt; external messaging effects are unsupported.",
+    "Local Docker daemon unreachable; container verification delegated to GitHub CI."
+  ]
+}

@@ -108,6 +108,22 @@ def _handle_single(
         key = remember(preference.group(1), project_scope(), source="chat:" + uuid.uuid4().hex)
         _render_reply(f"已记住，仅对当前项目生效。偏好 ID：{key}（/forget ID 可撤销）")
         return {"action": "remember", "id": key}
+    pending_session = transcript[-1].get("goal_session") if transcript else None
+    if pending_session:
+        orch = Orchestrator.from_snapshot(pending_session, cfg)
+        if orch.run_project != project_scope() or orch.workspace != os.environ.get("OURAGENTTEAMS_WORKSPACE"):
+            reason = f"等待补充的会话属于原项目 {orch.run_project}。用 resume {pending_session} 继续原目标；用 /clear 开始当前项目的新任务。"
+            _render_reply(reason)
+            return {"action": "blocked", "reason": reason, "session": pending_session}
+        result = _run(orch.resume(answer=line))
+        _render_reply(result.final_output)
+        reply = {"role": "assistant", "content": result.final_output}
+        if orch.state.value == "waiting_input":
+            reply["goal_session"] = orch.session_id
+        transcript.extend([{"role": "user", "content": line}, reply])
+        _cap_transcript(transcript)
+        return {"action": "clarify" if orch.state.value == "waiting_input" else ("delegate" if orch.state.value == "delivered" else "blocked"),
+                "output": result.final_output, "session": orch.session_id, "state": orch.state.value}
     with console.status("Leader 正在判断任务…（Ctrl+C 可取消）"):
         try:
             cr = run_coro(classify(leader, (_format_context(transcript)+"\n\n【当前用户消息】\n"+line).strip()))
@@ -120,9 +136,16 @@ def _handle_single(
     if action == "clarify":
         cr.question = cr.question.strip() or "请补充完成这个任务所需的信息。"
         _render_reply(cr.question)
-        transcript.extend([{"role":"user","content":line},{"role":"assistant","content":cr.question}])
+        orch = Orchestrator(cfg).enable_goal()
+        orch._original_task = (_format_context(transcript) + "\n\n【当前用户消息】\n" + line).strip()
+        from src.leader.orchestrator import TaskState
+        orch.state = TaskState.WAITING_INPUT
+        orch.goal.update(phase="waiting_input", question=cr.question, reason=cr.question)
+        orch._snapshot().save()
+        console.print(f"会话：{orch.session_id} · 补充：ouragentteams resume {orch.session_id} --answer '补充信息'", markup=False)
+        transcript.extend([{"role":"user","content":line},{"role":"assistant","content":cr.question,"goal_session":orch.session_id}])
         _cap_transcript(transcript)
-        return {"action": "clarify", "question": cr.question, "valid": cr.valid}
+        return {"action": "clarify", "question": cr.question, "valid": cr.valid, "session": orch.session_id}
     if action == "team":
         from src.cli.main import _progress_callback
         return _handle_team(line,transcript,cfg,leader,_run,_progress_callback, review_plan=review_plan)
@@ -143,6 +166,33 @@ def _handle_single(
 
     if rr.blocked:
         return {"action": "blocked", "reason": rr.hint}
+    if action == "delegate":
+        from src.cli.main import _progress_callback
+        from src.leader.task_planner import Subtask
+        task = (_format_context(transcript) + "\n\n【当前用户消息】\n" + line).strip()
+        orch = Orchestrator(cfg).enable_goal(preflight=False)
+        orch.leader = leader
+        if orch.draft:
+            orch.draft = prepare_draft(orch.workspace, orch.draft)
+        orch.set_progress_callback(_progress_callback)
+        plan = TaskPlan("单 Worker 目标", [Subtask("work", "完成用户目标", task,
+            assigned_model=rr.worker.model, operation=cr.operation)])
+        try:
+            result = _run(orch.run(task, precomputed_plan=plan))
+        except KeyboardInterrupt:
+            console.print(f"已暂停；继续：ouragentteams resume {orch.session_id}")
+            raise
+        out = result.final_output
+        _render_reply(out)
+        console.print(f"会话：{orch.session_id} · 状态：{orch.state.value}", markup=False)
+        if orch.state.value != "delivered":
+            return {"action": "blocked", "reason": out, "session": orch.session_id, "state": orch.state.value}
+        transcript.extend([{"role": "user", "content": line}, {"role": "assistant", "content": out}])
+        _cap_transcript(transcript)
+        artifact = verify_artifact(orch.workspace, orch.draft, orch.artifacts)
+        return {"action": "delegate", "worker": rr.worker.model, "output": out,
+                "artifact": artifact, "session": orch.session_id, "state": orch.state.value}
+
     messages: list[dict[str, str]] = [{"role": "system", "content": SINGLE_SYSTEM}]
 
     preference_text = scoped_profile(project_scope()).get("natural_language_summary", "")
@@ -159,7 +209,7 @@ def _handle_single(
         messages[0]["content"] += extra
 
     for m in transcript:
-        messages.append(m)
+        messages.append({"role": m["role"], "content": m["content"]})
     messages.append({"role": "user", "content": line})
 
     chosen_worker = adapter(cfg,rr.worker.model,trace) if rr.worker else None
@@ -377,7 +427,7 @@ def _handle_team(
         Panel("[bold]开始执行[/bold] — Leader 调度 Agent Team 协作", border_style="green")
     )
 
-    orch = Orchestrator(cfg)
+    orch = Orchestrator(cfg).enable_goal(preflight=False)
     orch.set_progress_callback(_progress_callback)
     orch.plan = plan
 
@@ -390,7 +440,7 @@ def _handle_team(
     try:
         result = _run(orch.run(task_with_ctx, precomputed_plan=plan))
     except Exception as exc:
-        console.print(f"执行未完成：{exc}；可用 resume {orch.session_id} --retry-failed", style="red", markup=False)
+        console.print(f"执行未完成：{exc}；查看记录：sessions show {orch.session_id}", style="red", markup=False)
         return {"action": "blocked", "reason": str(exc), "session": orch.session_id}
 
     out = result.final_output.strip()
