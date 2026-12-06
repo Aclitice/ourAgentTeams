@@ -34,6 +34,10 @@ python scripts/acceptance_init.py --python /path/to/fresh/bin/python --output /t
 
 输出目录必须不存在。真实中断验收脚本在本次 macOS 环境验证；跨平台 CI 运行安装冒烟，不运行本机模型任务。
 
+## 跨平台 CI 跟进
+
+首次提交 30a5f40 的 Linux/macOS 安装、回归、容器和秘密扫描通过。Windows 安装及 CLI 启动通过，但负向诊断断言失败；原冒烟脚本使用固定端口和 1 秒超时，未输出诊断内容。后续改为保留一个未监听的随机回环端口、10 秒诊断期限，并在失败时输出报告。仍严格要求 service_unreachable，没有将超时或其他错误当作通过。后续提交的 Windows CI 用于验证该调整。
+
 ## 发布边界
 
 按维护者要求，**只提交发布准备，暂不上传 PyPI**；不创建或推送版本标签。现有 PyPI 0.1.0 不包含本次引导功能。立即体验可按 [安装指南](getting-started.md) 从功能分支安装。

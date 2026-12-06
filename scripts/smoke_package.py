@@ -1,6 +1,7 @@
 """Cross-platform installed-wheel smoke check, never importing from the checkout."""
 import json
 import os
+import socket
 from pathlib import Path
 import subprocess
 import sys
@@ -12,7 +13,11 @@ def main():
     wheels = list(Path(sys.argv[1]).resolve().glob("*.whl"))
     if len(wheels) != 1:
         raise ValueError("Use a clean dist directory containing exactly one wheel")
-    with tempfile.TemporaryDirectory(prefix="oat-package-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="oat-package-") as tmp, socket.socket() as unavailable:
+        # Reserve an unused loopback port without listening. Connection refusal on
+        # Windows can take longer than one second, so allow time to classify it.
+        unavailable.bind(("127.0.0.1", 0))
+        endpoint = f"http://127.0.0.1:{unavailable.getsockname()[1]}"
         root = Path(tmp)
         venv.EnvBuilder(with_pip=True).create(root / "venv")
         binary = root / "venv" / ("Scripts" if os.name == "nt" else "bin")
@@ -26,12 +31,12 @@ def main():
         if install.returncode:
             raise RuntimeError(install.stdout + install.stderr)
         for args in [[cli,"--version"], [cli,"--help"], [cli,"init","--yes","--configure-only","--provider","ollama",
-                "--base-url","http://127.0.0.1:9","--model","ci-model"], [cli,"config","list-workers"]]:
+                "--base-url",endpoint,"--model","ci-model"], [cli,"config","list-workers"]]:
             result = run(args)
             if result.returncode:
                 raise RuntimeError(result.stdout + result.stderr)
-        diagnostic = run([cli,"doctor","--json","--timeout","1"])
-        assert diagnostic.returncode == 1 and json.loads(diagnostic.stdout)["models"][0]["status"] == "service_unreachable"
+        diagnostic = run([cli,"doctor","--json","--timeout","10"])
+        assert diagnostic.returncode == 1 and json.loads(diagnostic.stdout)["models"][0]["status"] == "service_unreachable", (diagnostic.returncode, diagnostic.stdout, diagnostic.stderr)
         assert not (root / "home/data/onboarding/state.json").exists()  # Config-only is never readiness.
         check = run([python,"-m","pip","check"])
         assert check.returncode == 0, check.stdout
