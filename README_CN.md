@@ -13,7 +13,7 @@ My blog : [https://aclitice.com](https://aclitice.com)
 
 **ourAgentTeams** 面向**多步骤、可拆解的工作**：你用自然语言说一次目标；它负责**拆任务、选模型、跟进度、给最终稿**，你不必为每一步反复写提示词。
 
-**Leader** 跑在你本机（通过 [Ollama](https://ollama.com)）。可以**全本地**；需要时再**接入云 API** 作为“强力工人”。调度逻辑在本地；只有在你配置 API 工人时，才会把内容发到外部（并可配合脱敏降低泄露风险）。
+编排逻辑跑在本机；**Leader、Worker、Rubric Author 和 Judge** 共用可配置的 Ollama、OpenAI 兼容和 LiteLLM 模型接口。可以**全本地**；需要时再**接入云 API** 作为“强力工人”。调度逻辑在本地；只有在你配置 API 工人时，才会把内容发到外部（并可配合脱敏降低泄露风险）。
 
 ---
 
@@ -46,32 +46,28 @@ My blog : [https://aclitice.com](https://aclitice.com)
 
 ---
 
-## 安装
+## 安装并建立自己的团队
 
-**方式 A — 自动脚本（会尝试 venv / conda / uv 等）**
-
-```bash
-bash setup.sh
-# 按提示激活环境，如: source .venv/bin/activate
-```
-
-**方式 B — 最小步骤**
+需要 Python 3.11+ 和运行中的模型服务。一个模型就能开始，不要求下载固定型号。
+以下安装开发分支，尚未作为稳定版发布：
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -U pip
-pip install -e .
+python -m pip install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"
+export OURAGENTTEAMS_LOCAL_ONLY=1
+ouragentteams init
+ouragentteams doctor --infer
+ouragentteams ask "用三句话介绍你能做的事"
 ```
 
-**方式 C** — 见 `Makefile` 中的 conda / Docker 等目标。
+`init` 会列出服务中的模型，选择 Leader 并添加 Worker；不会下载模型或默默覆盖配置。
+安装版默认保存到 `~/.ouragentteams`，设置 `OURAGENTTEAMS_HOME` 可隔离不同团队。
+源码开发用 `pip install -e .`，建议另设 `OURAGENTTEAMS_HOME` 避免修改仓库示例配置。
+Windows 使用 `.venv\Scripts\Activate.ps1` 激活，环境变量写作 `$env:NAME="value"`。
 
-拉取 Ollama 能跑的模型（与 `config/config.yaml` 中 leader 配置一致或修改配置）：
-
-```bash
-ollama pull qwen3.5:4b
-ollama pull gemma4:e2b
-```
+基础安装不包含模型权重、LiteLLM、Chroma、Presidio，日常本地任务无需安装这些扩展。
+见[新用户安装、模型接入与第一个文件任务](docs/getting-started.md)，以及[目标循环、验收与恢复](docs/goal-execution.md)。
 
 ---
 

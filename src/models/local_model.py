@@ -19,6 +19,7 @@ class OllamaWorker(BaseModelWorker):
     def __init__(self, model: str, *, base_url: str = "http://localhost:11434", timeout: float = 120, **kwargs: Any):
         super().__init__(model, **kwargs)
         self._base_url = base_url
+        self._api_key = kwargs.get("api_key")
         self.timeout = timeout
         host = urlsplit(base_url).hostname or ""
         try:
@@ -27,11 +28,11 @@ class OllamaWorker(BaseModelWorker):
             self._loopback = host.lower().rstrip(".") == "localhost"
 
     async def _request(self, method, path, **kwargs):
-        key = os.environ.get("OLLAMA_API_KEY")
+        key = self._api_key or os.environ.get("OLLAMA_API_KEY")
         async with httpx.AsyncClient(
             base_url=self._base_url, trust_env=not self._loopback,
             headers={"Authorization": f"Bearer {key}"} if key else {},
-            follow_redirects=True, timeout=httpx.Timeout(self.timeout, connect=min(10, self.timeout)),
+            follow_redirects=False, timeout=httpx.Timeout(self.timeout, connect=min(10, self.timeout)),
         ) as client:
             response = await client.request(method, path, **kwargs)
             response.raise_for_status()

@@ -21,6 +21,7 @@ class APIModelWorker(BaseModelWorker):
     def __init__(self, model: str, *, api_key: str | None = None, **kwargs: Any):
         super().__init__(model, **kwargs)
         self._api_key = api_key
+        self._base_url = kwargs.get("base_url")
 
     async def chat(
         self,
@@ -33,6 +34,8 @@ class APIModelWorker(BaseModelWorker):
         if self._api_key:
             extra["api_key"] = self._api_key
 
+        if self._base_url:
+            extra["api_base"] = self._base_url
         litellm = _get_litellm()
         t0 = time.perf_counter()
         resp = await litellm.acompletion(

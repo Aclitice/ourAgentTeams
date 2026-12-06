@@ -127,10 +127,7 @@ ProgressCallback = Optional[Callable[[str, dict[str, Any]], Awaitable[None]]]
 
 
 def _create_leader_worker(cfg: AppConfig) -> BaseModelWorker:
-    return OllamaWorker(
-        model=cfg.leader.model,
-        base_url=cfg.leader.ollama_base_url,
-    )
+    return adapter(cfg, cfg.leader.model, "leader:" + uuid.uuid4().hex)
 
 
 WORKER_PROMPT = """\
@@ -223,6 +220,8 @@ class Orchestrator:
         If precomputed_plan is provided, planning output is reused instead of
         generating a brand new plan from the Leader.
         """
+        from src.models.gateway import bind_run
+        bind_run(self.leader, self.session_id, self.cost_tracker.budget_usd)
         self._original_task = task_description
 
         try:
@@ -250,11 +249,7 @@ class Orchestrator:
 
             if not await self.leader.ping():
                 raise RuntimeError(
-                    f"Ollama 不可用：未连接 {self.cfg.leader.ollama_base_url}，或本地没有模型 "
-                    f"{self.cfg.leader.model!r}。\n"
-                    f"请先启动: ollama serve\n"
-                    f"再拉取: ollama pull {self.cfg.leader.model}\n"
-                    f"如显存不足，可改 config/config.yaml 中 leader.model 为较小模型(如 qwen2.5:7b)后重试。"
+                    f"Leader {self.cfg.leader.model!r} 不可用。请运行 ouragentteams doctor --infer 查看原因。"
                 )
 
             profiles = load_models_profile()

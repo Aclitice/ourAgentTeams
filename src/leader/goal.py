@@ -159,7 +159,9 @@ class GoalRunner:
         if missing:
             return "；".join(f"{k}: {v}" for k, v in missing.items())
         from src.leader.query_router import classify
-        result = await classify(self.o.leader, self.o._original_task + self.context())
+        from src.leader.roles import routing_context
+        result = await classify(self.o.leader, self.o._original_task + self.context(),
+                                tool_context=routing_context(self.o.workspace, self.o.draft))
         if not result.valid:
             return "未能可靠识别目标，请补充具体材料和期望交付物。"
         if result.action == "clarify":
@@ -302,6 +304,8 @@ class GoalRunner:
         if not g["deadline"]:
             g["deadline"] = time.time() + g["remaining_seconds"]
         self.o.state = TaskState.ANALYSIS if g["phase"] == "preflight" else TaskState.EXECUTING
+        from src.models.gateway import bind_run
+        bind_run(self.o.leader, self.o.session_id, self.o.cost_tracker.budget_usd)
         self.o.leader = self.wrap(self.o.leader)
         self.save()
         try:

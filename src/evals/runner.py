@@ -55,14 +55,8 @@ def required(db, kind, key):
 
 
 def entry(cfg, name):
-    for w in cfg.all_workers:
-        if w.model == name:
-            return w
-    if name == cfg.leader.model:
-        from src.config import WorkerEntry
-
-        return WorkerEntry(name)
-    raise ValueError(f"Unknown worker: {name}")
+    from src.models.registry import resolve
+    return resolve(cfg, name)
 
 
 async def author(db, cfg, dataset, model, operation):

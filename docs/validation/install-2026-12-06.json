@@ -1,0 +1,1206 @@
+{
+  "date": "2026-12-06",
+  "base_commit": "debd67fa42652714c58ea1c9c830825c51b72d74",
+  "environment": {
+    "python": "3.11.5 | packaged by conda-forge | (main, Aug 27 2023, 03:33:12) [Clang 15.0.7 ]",
+    "platform": "macOS-26.6.1-arm64-arm-64bit",
+    "packages": {
+      "shellingham": "1.5.4",
+      "markdown-it-py": "4.3.0",
+      "socksio": "1.0.0",
+      "regex": "2026.12.2",
+      "Pygments": "2.21.0",
+      "httpx": "0.29.0",
+      "jsonschema-specifications": "2025.9.1",
+      "pydantic_core": "2.50.5",
+      "annotated-doc": "0.0.7",
+      "requests": "2.34.2",
+      "pydantic": "2.14.4",
+      "rich": "15.0.0",
+      "jsonschema": "4.26.0",
+      "typer": "0.29.3",
+      "iniconfig": "2.3.1",
+      "aiofiles": "25.1.0",
+      "httpcore": "1.0.9",
+      "packaging": "26.4",
+      "setuptools": "65.5.0",
+      "pluggy": "1.7.0",
+      "typing-inspection": "0.4.5",
+      "ouragentteams": "0.2.0",
+      "urllib3": "2.8.0",
+      "h11": "0.16.0",
+      "mdurl": "0.1.2",
+      "pip": "23.2.1",
+      "certifi": "2026.11.20",
+      "charset-normalizer": "3.5.3",
+      "pytest": "9.2.0",
+      "annotated-types": "0.8.0",
+      "referencing": "0.37.0",
+      "idna": "3.21",
+      "tzdata": "2026.6",
+      "rpds-py": "2026.9.1",
+      "anyio": "4.16.0",
+      "attrs": "26.1.0",
+      "SQLAlchemy": "2.1.10",
+      "tiktoken": "0.14.0",
+      "croniter": "7.0.0",
+      "typing_extensions": "4.16.0",
+      "python-dateutil": "4.0.0",
+      "PyYAML": "6.0.4"
+    }
+  },
+  "ollama": {
+    "version": "0.32.6"
+  },
+  "models": {
+    "models": [
+      {
+        "name": "gemma4:e2b",
+        "model": "gemma4:e2b",
+        "modified_at": "2026-04-12T01:43:34.43545838+08:00",
+        "size": 7162405886,
+        "digest": "7fbdbf8f5e45a75bb122155ed546e765b4d9c53a1285f62fd9f506baa1c5a47e",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "gemma4",
+          "families": [
+            "gemma4"
+          ],
+          "parameter_size": "5.1B",
+          "quantization_level": "Q4_K_M"
+        },
+        "capabilities": [
+          "completion",
+          "tools",
+          "thinking"
+        ]
+      },
+      {
+        "name": "qwen3.5:4b",
+        "model": "qwen3.5:4b",
+        "modified_at": "2026-04-12T01:13:29.431191199+08:00",
+        "size": 3389983735,
+        "digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen35",
+          "families": [
+            "qwen35"
+          ],
+          "parameter_size": "4.7B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 262144,
+          "embedding_length": 2560
+        },
+        "capabilities": [
+          "vision",
+          "completion",
+          "tools",
+          "thinking"
+        ]
+      }
+    ]
+  },
+  "wheel_sha256": "a9a77f6992af62218292171b0cf3e4fe6869fb3030d546d5a285db05d622b9c4",
+  "fresh_install_log": "Processing /tmp/oat-phase2-clean/dist/ouragentteams-0.2.0-py3-none-any.whl\nWARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1006)'))': /simple/httpx/\nCollecting httpx[socks]<1,>=0.27 (from ouragentteams==0.2.0)\n  Obtaining dependency information for httpx[socks]<1,>=0.27 from https://files.pythonhosted.org/packages/82/c6/dddba524648da23345e446e6413530474e19e44122dba752d34ae7c4ae57/httpx-0.29.0-py3-none-any.whl.metadata\n  Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)\nCollecting typer>=0.12 (from ouragentteams==0.2.0)\n  Obtaining dependency information for typer>=0.12 from https://files.pythonhosted.org/packages/d9/43/a3e7ce867dc4fa852f4223ada99d29bc9ba5faf32496b63ec587cd10a0d7/typer-0.29.3-py3-none-any.whl.metadata\n  Downloading typer-0.29.3-py3-none-any.whl.metadata (16 kB)\nCollecting rich>=13 (from ouragentteams==0.2.0)\n  Obtaining dependency information for rich>=13 from https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl.metadata\n  Downloading rich-15.0.0-py3-none-any.whl.metadata (18 kB)\nCollecting tiktoken>=0.7 (from ouragentteams==0.2.0)\n  Obtaining dependency information for tiktoken>=0.7 from https://files.pythonhosted.org/packages/2d/a9/d94302340304328961d6f0c35ca4e60617fbb57a5cf667e2ed1692cb9e57/tiktoken-0.14.0-cp311-cp311-macosx_11_0_arm64.whl.metadata\n  Downloading tiktoken-0.14.0-cp311-cp311-macosx_11_0_arm64.whl.metadata (6.7 kB)\nCollecting sqlalchemy>=2 (from ouragentteams==0.2.0)\n  Obtaining dependency information for sqlalchemy>=2 from https://files.pythonhosted.org/packages/fc/25/048b485f01ef7f71aff71f7a80f749c30e51705a1c558a4bfe787e9bd54a/sqlalchemy-2.1.10-cp311-cp311-macosx_11_0_arm64.whl.metadata\n  Downloading sqlalchemy-2.1.10-cp311-cp311-macosx_11_0_arm64.whl.metadata (9.7 kB)\nCollecting pyyaml>=6 (from ouragentteams==0.2.0)\n  Obtaining dependency information for pyyaml>=6 from https://files.pythonhosted.org/packages/16/da/1b8397614250ec63bb7ef1cbb0aa5878367ff729ef35a4abf2accbf48a18/pyyaml-6.0.4-cp311-cp311-macosx_11_0_arm64.whl.metadata\n  Downloading pyyaml-6.0.4-cp311-cp311-macosx_11_0_arm64.whl.metadata (2.3 kB)\nCollecting aiofiles>=23 (from ouragentteams==0.2.0)\n  Obtaining dependency information for aiofiles>=23 from https://files.pythonhosted.org/packages/bc/8a/340a1555ae33d7354dbca4faa54948d76d89a27ceef032c8c3bc661d003e/aiofiles-25.1.0-py3-none-any.whl.metadata\n  Downloading aiofiles-25.1.0-py3-none-any.whl.metadata (6.3 kB)\nCollecting croniter>=2.0 (from ouragentteams==0.2.0)\n  Obtaining dependency information for croniter>=2.0 from https://files.pythonhosted.org/packages/4c/89/10f9987ebdef47dbe9db94e9c00dcbd91a6ff1aa46ad58bee5b50fa454c9/croniter-7.0.0-py3-none-any.whl.metadata\n  Downloading croniter-7.0.0-py3-none-any.whl.metadata (26 kB)\nCollecting jsonschema>=4.18 (from ouragentteams==0.2.0)\n  Obtaining dependency information for jsonschema>=4.18 from https://files.pythonhosted.org/packages/69/90/f63fb5873511e014207a475e2bb4e8b2e570d655b00ac19a9a0ca0a385ee/jsonschema-4.26.0-py3-none-any.whl.metadata\n  Downloading jsonschema-4.26.0-py3-none-any.whl.metadata (7.6 kB)\nCollecting python-dateutil (from croniter>=2.0->ouragentteams==0.2.0)\n  Obtaining dependency information for python-dateutil from https://files.pythonhosted.org/packages/2f/a9/52b89563d154433d79b51ed1eb4842bf7334cb2696891a7fe135618853d7/python_dateutil-4.0.0-py3-none-any.whl.metadata\n  Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)\nCollecting anyio (from httpx[socks]<1,>=0.27->ouragentteams==0.2.0)\n  Obtaining dependency information for anyio from https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl.metadata\n  Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)\nCollecting certifi (from httpx[socks]<1,>=0.27->ouragentteams==0.2.0)\n  Obtaining dependency information for certifi from https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl.metadata\n  Using cached certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)\nCollecting httpcore==1.* (from httpx[socks]<1,>=0.27->ouragentteams==0.2.0)\n  Obtaining dependency information for httpcore==1.* from https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl.metadata\n  Using cached httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)\nCollecting idna (from httpx[socks]<1,>=0.27->ouragentteams==0.2.0)\n  Obtaining dependency information for idna from https://files.pythonhosted.org/packages/1a/b2/3b613e8a32f9de30d202ae40031f4946248eb716797a3ecb4fc9d9610ef5/idna-3.21-py3-none-any.whl.metadata\n  Using cached idna-3.21-py3-none-any.whl.metadata (7.2 kB)\nCollecting socksio==1.* (from httpx[socks]<1,>=0.27->ouragentteams==0.2.0)\n  Obtaining dependency information for socksio==1.* from https://files.pythonhosted.org/packages/37/c3/6eeb6034408dac0fa653d126c9204ade96b819c936e136c5e8a6897eee9c/socksio-1.0.0-py3-none-any.whl.metadata\n  Downloading socksio-1.0.0-py3-none-any.whl.metadata (6.1 kB)\nCollecting h11>=0.16 (from httpcore==1.*->httpx[socks]<1,>=0.27->ouragentteams==0.2.0)\n  Obtaining dependency information for h11>=0.16 from https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl.metadata\n  Using cached h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)\nCollecting attrs>=22.2.0 (from jsonschema>=4.18->ouragentteams==0.2.0)\n  Obtaining dependency information for attrs>=22.2.0 from https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl.metadata\n  Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)\nCollecting jsonschema-specifications>=2023.03.6 (from jsonschema>=4.18->ouragentteams==0.2.0)\n  Obtaining dependency information for jsonschema-specifications>=2023.03.6 from https://files.pythonhosted.org/packages/41/45/1a4ed80516f02155c51f51e8cedb3c1902296743db0bbc66608a0db2814f/jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata\n  Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)\nCollecting referencing>=0.28.4 (from jsonschema>=4.18->ouragentteams==0.2.0)\n  Obtaining dependency information for referencing>=0.28.4 from https://files.pythonhosted.org/packages/2c/58/ca301544e1fa93ed4f80d724bf5b194f6e4b945841c5bfd555878eea9fcb/referencing-0.37.0-py3-none-any.whl.metadata\n  Downloading referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)\nCollecting rpds-py>=0.25.0 (from jsonschema>=4.18->ouragentteams==0.2.0)\n  Obtaining dependency information for rpds-py>=0.25.0 from https://files.pythonhosted.org/packages/9e/b2/632c3d034961149eff606e3e357547620a9ab37b849ae5815f67838753fd/rpds_py-2026.9.1-cp311-cp311-macosx_11_0_arm64.whl.metadata\n  Downloading rpds_py-2026.9.1-cp311-cp311-macosx_11_0_arm64.whl.metadata (4.1 kB)\nCollecting markdown-it-py>=2.2.0 (from rich>=13->ouragentteams==0.2.0)\n  Obtaining dependency information for markdown-it-py>=2.2.0 from https://files.pythonhosted.org/packages/c9/31/5f0ac2f1a1c67423c995c731a11cd4ad05d081a2be969d74f868bdb9cc70/markdown_it_py-4.3.0-py3-none-any.whl.metadata\n  Downloading markdown_it_py-4.3.0-py3-none-any.whl.metadata (7.9 kB)\nCollecting pygments<3.0.0,>=2.13.0 (from rich>=13->ouragentteams==0.2.0)\n  Obtaining dependency information for pygments<3.0.0,>=2.13.0 from https://files.pythonhosted.org/packages/71/46/17f022dd3e953bf20a04a028a21ec746d942f8d2af30fa0f124fa0e6a684/pygments-2.21.0-py3-none-any.whl.metadata\n  Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)\nCollecting typing-extensions>=4.6.0 (from sqlalchemy>=2->ouragentteams==0.2.0)\n  Obtaining dependency information for typing-extensions>=4.6.0 from https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl.metadata\n  Using cached typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)\nCollecting regex (from tiktoken>=0.7->ouragentteams==0.2.0)\n  Obtaining dependency information for regex from https://files.pythonhosted.org/packages/f8/51/516c9fc6b8a9f2e01b51d510b6d1471daeb748b7b3e24661100be34fff52/regex-2026.12.2-cp311-cp311-macosx_11_0_arm64.whl.metadata\n  Downloading regex-2026.12.2-cp311-cp311-macosx_11_0_arm64.whl.metadata (40 kB)\n     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 41.0/41.0 kB 925.6 kB/s eta 0:00:00\nCollecting requests (from tiktoken>=0.7->ouragentteams==0.2.0)\n  Obtaining dependency information for requests from https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl.metadata\n  Using cached requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)\nCollecting pydantic>=2.5.3 (from typer>=0.12->ouragentteams==0.2.0)\n  Obtaining dependency information for pydantic>=2.5.3 from https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl.metadata\n  Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)\n     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 144.0/144.0 kB 443.6 kB/s eta 0:00:00\nCollecting shellingham>=1.3.0 (from typer>=0.12->ouragentteams==0.2.0)\n  Obtaining dependency information for shellingham>=1.3.0 from https://files.pythonhosted.org/packages/e0/f9/0595336914c5619e5f28a1fb793285925a8cd4b432c9da0a987836c7f822/shellingham-1.5.4-py2.py3-none-any.whl.metadata\n  Using cached shellingham-1.5.4-py2.py3-none-any.whl.metadata (3.5 kB)\nCollecting annotated-doc>=0.0.2 (from typer>=0.12->ouragentteams==0.2.0)\n  Obtaining dependency information for annotated-doc>=0.0.2 from https://files.pythonhosted.org/packages/5e/b1/9530d6bee606979d54501adcc767d958a38929827f11a524b0d93429d2ad/annotated_doc-0.0.7-py3-none-any.whl.metadata\n  Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)\nCollecting mdurl~=0.1 (from markdown-it-py>=2.2.0->rich>=13->ouragentteams==0.2.0)\n  Obtaining dependency information for mdurl~=0.1 from https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl.metadata\n  Using cached mdurl-0.1.2-py3-none-any.whl.metadata (1.6 kB)\nCollecting annotated-types>=0.6.0 (from pydantic>=2.5.3->typer>=0.12->ouragentteams==0.2.0)\n  Obtaining dependency information for annotated-types>=0.6.0 from https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl.metadata\n  Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)\nCollecting pydantic-core==2.50.5 (from pydantic>=2.5.3->typer>=0.12->ouragentteams==0.2.0)\n  Obtaining dependency information for pydantic-core==2.50.5 from https://files.pythonhosted.org/packages/e6/3b/8b75df5dbcd09d81e536edc17d1d77767a4044fa5b90cf875c4100bb7ce7/pydantic_core-2.50.5-cp311-cp311-macosx_11_0_arm64.whl.metadata\n  Downloading pydantic_core-2.50.5-cp311-cp311-macosx_11_0_arm64.whl.metadata (6.6 kB)\nCollecting typing-inspection>=0.4.4 (from pydantic>=2.5.3->typer>=0.12->ouragentteams==0.2.0)\n  Obtaining dependency information for typing-inspection>=0.4.4 from https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl.metadata\n  Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)\nCollecting tzdata (from python-dateutil->croniter>=2.0->ouragentteams==0.2.0)\n  Obtaining dependency information for tzdata from https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl.metadata\n  Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)\nCollecting charset_normalizer<4,>=2 (from requests->tiktoken>=0.7->ouragentteams==0.2.0)\n  Obtaining dependency information for charset_normalizer<4,>=2 from https://files.pythonhosted.org/packages/20/f2/fe2bc8a01ed1f3ede348d8afb8e416e81abe801a4ad789a8c5276d95b370/charset_normalizer-3.5.3-cp311-cp311-macosx_10_9_universal2.whl.metadata\n  Using cached charset_normalizer-3.5.3-cp311-cp311-macosx_10_9_universal2.whl.metadata (43 kB)\nCollecting urllib3<3,>=1.26 (from requests->tiktoken>=0.7->ouragentteams==0.2.0)\n  Obtaining dependency information for urllib3<3,>=1.26 from https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl.metadata\n  Using cached urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)\nDownloading aiofiles-25.1.0-py3-none-any.whl (14 kB)\nDownloading croniter-7.0.0-py3-none-any.whl (63 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 63.2/63.2 kB 147.9 kB/s eta 0:00:00\nUsing cached httpcore-1.0.9-py3-none-any.whl (78 kB)\nDownloading socksio-1.0.0-py3-none-any.whl (12 kB)\nDownloading jsonschema-4.26.0-py3-none-any.whl (90 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 90.6/90.6 kB 1.1 MB/s eta 0:00:00\nDownloading pyyaml-6.0.4-cp311-cp311-macosx_11_0_arm64.whl (180 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 180.9/180.9 kB 171.9 kB/s eta 0:00:00\nDownloading rich-15.0.0-py3-none-any.whl (310 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 310.7/310.7 kB 711.1 kB/s eta 0:00:00\nDownloading sqlalchemy-2.1.10-cp311-cp311-macosx_11_0_arm64.whl (2.5 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.5/2.5 MB 191.6 kB/s eta 0:00:00\nDownloading tiktoken-0.14.0-cp311-cp311-macosx_11_0_arm64.whl (1.0 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.0/1.0 MB 530.5 kB/s eta 0:00:00\nDownloading typer-0.29.3-py3-none-any.whl (121 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 121.1/121.1 kB 389.1 kB/s eta 0:00:00\nDownloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)\nDownloading attrs-26.1.0-py3-none-any.whl (67 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 67.5/67.5 kB 252.9 kB/s eta 0:00:00\nDownloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)\nDownloading markdown_it_py-4.3.0-py3-none-any.whl (96 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 97.0/97.0 kB 168.3 kB/s eta 0:00:00\nDownloading pydantic-2.14.4-py3-none-any.whl (494 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 494.9/494.9 kB 354.0 kB/s eta 0:00:00\nDownloading pydantic_core-2.50.5-cp311-cp311-macosx_11_0_arm64.whl (2.1 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.1/2.1 MB 520.3 kB/s eta 0:00:00\nDownloading pygments-2.21.0-py3-none-any.whl (1.3 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 757.0 kB/s eta 0:00:00\nDownloading referencing-0.37.0-py3-none-any.whl (26 kB)\nDownloading rpds_py-2026.9.1-cp311-cp311-macosx_11_0_arm64.whl (346 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 346.8/346.8 kB 323.4 kB/s eta 0:00:00\nUsing cached shellingham-1.5.4-py2.py3-none-any.whl (9.8 kB)\nUsing cached typing_extensions-4.16.0-py3-none-any.whl (45 kB)\nDownloading anyio-4.16.0-py3-none-any.whl (134 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.5/134.5 kB 197.8 kB/s eta 0:00:00\nUsing cached idna-3.21-py3-none-any.whl (69 kB)\nUsing cached certifi-2026.11.20-py3-none-any.whl (127 kB)\nDownloading httpx-0.29.0-py3-none-any.whl (73 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.5/73.5 kB 174.3 kB/s eta 0:00:00\nDownloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 92.9/92.9 kB 6.7 MB/s eta 0:00:00\nDownloading regex-2026.12.2-cp311-cp311-macosx_11_0_arm64.whl (297 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 297.3/297.3 kB 162.1 kB/s eta 0:00:00\nUsing cached requests-2.34.2-py3-none-any.whl (73 kB)\nDownloading annotated_types-0.8.0-py3-none-any.whl (13 kB)\nUsing cached charset_normalizer-3.5.3-cp311-cp311-macosx_10_9_universal2.whl (409 kB)\nUsing cached h11-0.16.0-py3-none-any.whl (37 kB)\nUsing cached mdurl-0.1.2-py3-none-any.whl (10.0 kB)\nDownloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)\nUsing cached urllib3-2.8.0-py3-none-any.whl (135 kB)\nDownloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 348.2/348.2 kB 415.8 kB/s eta 0:00:00\nInstalling collected packages: urllib3, tzdata, typing-extensions, socksio, shellingham, rpds-py, regex, pyyaml, pygments, mdurl, idna, h11, charset_normalizer, certifi, attrs, annotated-types, annotated-doc, aiofiles, typing-inspection, sqlalchemy, requests, referencing, python-dateutil, pydantic-core, markdown-it-py, httpcore, anyio, tiktoken, rich, pydantic, jsonschema-specifications, httpx, croniter, typer, jsonschema, ouragentteams\nSuccessfully installed aiofiles-25.1.0 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 attrs-26.1.0 certifi-2026.11.20 charset_normalizer-3.5.3 croniter-7.0.0 h11-0.16.0 httpcore-1.0.9 httpx-0.29.0 idna-3.21 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 markdown-it-py-4.3.0 mdurl-0.1.2 ouragentteams-0.2.0 pydantic-2.14.4 pydantic-core-2.50.5 pygments-2.21.0 python-dateutil-4.0.0 pyyaml-6.0.4 referencing-0.37.0 regex-2026.12.2 requests-2.34.2 rich-15.0.0 rpds-py-2026.9.1 shellingham-1.5.4 socksio-1.0.0 sqlalchemy-2.1.10 tiktoken-0.14.0 typer-0.29.3 typing-extensions-4.16.0 typing-inspection-0.4.5 tzdata-2026.6 urllib3-2.8.0\n\n[notice] A new release of pip is available: 23.2.1 -> 26.3\n[notice] To update, run: python -m pip install --upgrade pip\n",
+  "core_tests": "........................................................................ [ 45%]\n........................................................................ [ 91%]\n..............                                                           [100%]\n158 passed in 3.17s\n",
+  "native_two_model_diagnostic": {
+    "python": "3.11.5",
+    "config": "/tmp/oat-phase2-clean/native/config/config.yaml",
+    "home": "/tmp/oat-phase2-clean/native",
+    "models": [
+      {
+        "model": "qwen3.5:4b",
+        "status": "ok",
+        "inference_measured": true,
+        "hint": "Ready",
+        "roles": [
+          "leader",
+          "worker",
+          "eval-author/judge eligible"
+        ]
+      },
+      {
+        "model": "gemma4:e2b",
+        "status": "ok",
+        "inference_measured": true,
+        "hint": "Ready",
+        "roles": [
+          "worker",
+          "eval-author/judge eligible"
+        ]
+      }
+    ],
+    "errors": [],
+    "warnings": [
+      "Privacy uses regex rules; person/entity detection is not installed. Local-only use needs no extra package."
+    ],
+    "optional_features": {
+      "cloud_litellm": false,
+      "rag": false,
+      "privacy_ner": false
+    },
+    "ok": true
+  },
+  "successes": [
+    {
+      "provider": "ollama",
+      "model": "qwen3.5:4b",
+      "diagnostic": {
+        "python": "3.11.5",
+        "config": "/private/tmp/oat-phase2-final-verified/ollama/home/config/config.yaml",
+        "home": "/private/tmp/oat-phase2-final-verified/ollama/home",
+        "models": [
+          {
+            "model": "qwen3.5:4b",
+            "status": "ok",
+            "inference_measured": true,
+            "hint": "Requested checks passed; task quality not measured",
+            "roles": [
+              "leader",
+              "worker",
+              "eval-author/judge eligible"
+            ]
+          }
+        ],
+        "errors": [],
+        "warnings": [
+          "Privacy uses regex rules; person/entity detection is not installed. Local-only use needs no extra package."
+        ],
+        "optional_features": {
+          "cloud_litellm": false,
+          "rag": false,
+          "privacy_ner": false
+        },
+        "ok": true
+      },
+      "commands": [
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "init",
+            "--yes",
+            "--provider",
+            "ollama",
+            "--model",
+            "qwen3.5:4b",
+            "--base-url",
+            "http://127.0.0.1:11434",
+            "--timeout",
+            "180"
+          ],
+          "exit": 0,
+          "seconds": 0.4,
+          "stdout": "Team configured: Leader=qwen3.5:4b; 1 deployment(s). Config: /private/tmp/oat-phase2-final-verified/ollama/home/config/config.yaml\nBuilt-in roles: assistant, writer, researcher, repo, editor. One model can serve several roles.\nNot yet verified. Next: ouragentteams doctor --infer\nThen: ouragentteams ask \"Introduce your team in three sentences\"\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "doctor",
+            "--infer",
+            "--timeout",
+            "180",
+            "--json"
+          ],
+          "exit": 0,
+          "seconds": 3.13,
+          "stdout": "{\n  \"python\": \"3.11.5\",\n  \"config\": \"/private/tmp/oat-phase2-final-verified/ollama/home/config/config.yaml\",\n  \"home\": \"/private/tmp/oat-phase2-final-verified/ollama/home\",\n  \"models\": [\n    {\n      \"model\": \"qwen3.5:4b\",\n      \"status\": \"ok\",\n      \"inference_measured\": true,\n      \"hint\": \"Requested checks passed; task quality not measured\",\n      \"roles\": [\n        \"leader\",\n        \"worker\",\n        \"eval-author/judge eligible\"\n      ]\n    }\n  ],\n  \"errors\": [],\n  \"warnings\": [\n    \"Privacy uses regex rules; person/entity detection is not installed. Local-only use needs no extra package.\"\n  ],\n  \"optional_features\": {\n    \"cloud_litellm\": false,\n    \"rag\": false,\n    \"privacy_ner\": false\n  },\n  \"ok\": true\n}\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "config",
+            "update-worker",
+            "qwen3.5:4b",
+            "--detect-revision"
+          ],
+          "exit": 0,
+          "seconds": 0.76,
+          "stdout": "已更新 qwen3.5:4b · 84e805c22fcf81fab786\n部署版本已改变：旧能力证据不再适用，请重新评测。\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "start",
+            "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+            "--workspace",
+            "/private/tmp/oat-phase2-final-verified/ollama/work",
+            "--draft",
+            "release.md",
+            "--acceptance",
+            "/private/tmp/oat-phase2-final-verified/ollama/work/acceptance.json",
+            "--no-watchdog",
+            "--max-seconds",
+            "600",
+            "--max-rounds",
+            "2"
+          ],
+          "exit": 0,
+          "seconds": 52.35,
+          "stdout": "╭─────────────────────────────── ourAgentTeams ────────────────────────────────╮\n│   Session: initializing...                                                   │\n│   Leader:  qwen3.5:4b (local)                                                │\n│   State:   received                                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\n项目：/private/tmp/oat-phase2-final-verified/ollama/work · \n工作区：/private/tmp/oat-phase2-final-verified/ollama/work · 草稿：release.md\n\n[Privacy] Scanning for sensitive information...\nNo sensitive information detected\n\n[Analysis] Leader is analyzing the task...\n\n[Planning] Decomposing into subtasks...\n\nAnalysis: 任务需要从 facts.txt 读取事实并编写两条中文发布说明到 \nrelease.md，需严格基于材料内容且不超过六行，因此先检索文件再创作文本是核心流程。\nDecomposed into 2 subtasks\nTask Plan\n├── ... [1] 读取任务材料 facts.txt  ->  qwen3.5:4b  (importance: 9)\n└── ... [2] 编写并发布中文发布说明到 release.md  ->  qwen3.5:4b  (importance: 8)\n\n[Executing] Running subtasks...\n纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。\n  >>> sub_1 -> qwen3.5:4b\n  OK  sub_1 (qwen3.5:4b) — 1079 tokens, $0.0000, 5.1s\n阶段：评审 · sub_1\n  [Review] sub_1: score 8.0 PASS\n首次运行：尚无已发布能力快照，仅按角色与显式文件授权执行；质量尚未验证。\n  >>> sub_2 -> qwen3.5:4b\n  OK  sub_2 (qwen3.5:4b) — 1276 tokens, $0.0000, 6.5s\n阶段：评审 · sub_2\n  [Review] sub_2: score 8.0 PASS\n\n[Reviewing] Leader is reviewing results...\n\n[Integrating] Merging final output...\n\n\n目标验收 · 第 1 轮 · 通过\n会话：sess_20261206_193609_1d9bf9 · 状态：delivered\n\n═══ Final Output ═══\n\n## Release Notes\n- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。\n\n已核验文件：/private/tmp/oat-phase2-final-verified/ollama/work/release.md\n\nAverage quality: 8.0/10\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "resume",
+            "sess_20261206_193609_1d9bf9"
+          ],
+          "exit": 0,
+          "seconds": 0.64,
+          "stdout": "╭─────────────────────────────── ourAgentTeams ────────────────────────────────╮\n│   Session: sess_20261206_193609_1d9bf9                                       │\n│   Leader:  qwen3.5:4b (local)                                                │\n│   State:   resuming                                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\n会话：sess_20261206_193609_1d9bf9 · 状态：delivered\n\n═══ Final Output ═══\n\n## Release Notes\n- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。\n\n已核验文件：/private/tmp/oat-phase2-final-verified/ollama/work/release.md\n",
+          "stderr": ""
+        }
+      ],
+      "snapshot": {
+        "session_id": "sess_20261206_193609_1d9bf9",
+        "original_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "sanitized_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "subtasks": [
+          {
+            "id": "sub_1",
+            "title": "读取任务材料 facts.txt",
+            "description": "使用 research 工具中的 read_file 操作读取用户指定的 facts.txt 文件，提取包含 abc123 和 def456 提交号的两条事实内容。",
+            "importance": 9,
+            "required_skills": [
+              "reading"
+            ],
+            "depends_on": [],
+            "estimated_tokens": 800,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "## Release Notes\n- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。",
+            "operation": "research"
+          },
+          {
+            "id": "sub_2",
+            "title": "编写并发布中文发布说明到 release.md",
+            "description": "根据 sub_1 获取的事实内容，使用 editor 工具的 changelog 操作生成包含 abc123 和 def456 提交号的简洁中文发布说明（不超过六行），并保存至 release.md。",
+            "importance": 8,
+            "required_skills": [
+              "writing"
+            ],
+            "depends_on": [
+              "sub_1"
+            ],
+            "estimated_tokens": 1000,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "已生成并保存包含提交号 abc123 和 def456 的简洁中文发布说明至 release.md",
+            "operation": "changelog"
+          }
+        ],
+        "cost_used_usd": 0.0,
+        "leader_model": "qwen3.5:4b",
+        "state": "delivered",
+        "placeholder_map": {},
+        "reviews": [
+          {
+            "subtask_id": "sub_1",
+            "quality_score": 8.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "任务已成功读取文件并准确提取了指定提交号的事实内容",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "b062644c124f46a698423986392b8571"
+          },
+          {
+            "subtask_id": "sub_2",
+            "quality_score": 8.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "任务已按要求完成，发布说明内容准确且格式规范",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "7a25f0a311b449559e2a75e20ff88944"
+          }
+        ],
+        "stats": {
+          "sub_1": {
+            "attempt": "b062644c124f46a698423986392b8571",
+            "tokens_used": 1079.0,
+            "elapsed_s": 5.12,
+            "cost_usd": 0.0
+          },
+          "sub_2": {
+            "attempt": "7a25f0a311b449559e2a75e20ff88944",
+            "tokens_used": 1276.0,
+            "elapsed_s": 6.540000000000001,
+            "cost_usd": 0.0
+          }
+        },
+        "output": "## Release Notes\n- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。\n\n已核验文件：/private/tmp/oat-phase2-final-verified/ollama/work/release.md",
+        "task_budget": 20.0,
+        "workspace": "/private/tmp/oat-phase2-final-verified/ollama/work",
+        "draft": "release.md",
+        "project": "/private/tmp/oat-phase2-final-verified/ollama/work",
+        "artifacts": {
+          "release.md": "0de45439dae68b4e65872925"
+        },
+        "generation": 0,
+        "goal": {
+          "version": 1,
+          "contract": {
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "value": "def456"
+              },
+              {
+                "kind": "max_lines",
+                "value": 6
+              }
+            ],
+            "criteria": [
+              "草稿保留 abc123 和 def456 两个提交号。",
+              "仅依据 facts.txt 的两条事实写中文发布说明。"
+            ],
+            "required_inputs": {}
+          },
+          "max_rounds": 2,
+          "max_calls": 80,
+          "remaining_seconds": 549.4798862934113,
+          "deadline": null,
+          "calls": 11,
+          "tokens": 6237,
+          "round": 1,
+          "phase": "delivered",
+          "history": [
+            {
+              "round": 1,
+              "checks": [
+                {
+                  "kind": "contains",
+                  "value": "abc123",
+                  "passed": true
+                },
+                {
+                  "kind": "contains",
+                  "value": "def456",
+                  "passed": true
+                },
+                {
+                  "kind": "max_lines",
+                  "value": 6,
+                  "passed": true
+                }
+              ],
+              "artifact": {
+                "path": "/private/tmp/oat-phase2-final-verified/ollama/work/release.md",
+                "digest": "0de45439dae68b4e65872925",
+                "bytes": 92
+              },
+              "model_assessment": {
+                "passed": true,
+                "unmet": [],
+                "evidence": [
+                  "- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。",
+                  "输出内容仅包含 facts.txt 中提供的两条事实（abc123 对应“修复预算重复预留”，def456 对应“新增项目偏好隔离”），且语言为中文，未添加材料之外的信息。"
+                ],
+                "question": "",
+                "criteria": {
+                  "c0": "草稿保留 abc123 和 def456 两个提交号。",
+                  "c1": "仅依据 facts.txt 的两条事实写中文发布说明。"
+                },
+                "results": {
+                  "c0": {
+                    "passed": true,
+                    "evidence": "- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。"
+                  },
+                  "c1": {
+                    "passed": true,
+                    "evidence": "输出内容仅包含 facts.txt 中提供的两条事实（abc123 对应“修复预算重复预留”，def456 对应“新增项目偏好隔离”），且语言为中文，未添加材料之外的信息。"
+                  }
+                }
+              },
+              "passed": true,
+              "unmet": [],
+              "question": "",
+              "output_digest": "0de45439dae68b4e65872925",
+              "draft": "release.md"
+            }
+          ],
+          "question": "",
+          "answers": [],
+          "inputs": {},
+          "tools": {
+            "sub_2": {
+              "attempt": "7a25f0a311b449559e2a75e20ff88944",
+              "path": "release.md",
+              "digest": "0de45439dae68b4e65872925",
+              "status": "committed"
+            }
+          },
+          "reason": "",
+          "original_draft": "release.md",
+          "sources": {
+            "67a0b1465b3f3a34a39c1a7c": {
+              "subtask": "sub_1",
+              "kind": "tool",
+              "name": "read_file",
+              "args": {
+                "path": "facts.txt"
+              },
+              "result": "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。\n"
+            }
+          }
+        }
+      },
+      "draft": "## Release Notes\n- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。",
+      "sha256": "b99b3ec10d62b6211516938ebe4292f48bfc556f8a318ad850dbf5b4b13dd6c8",
+      "resume_no_extra_calls": true
+    },
+    {
+      "provider": "openai-compatible",
+      "model": "qwen3.5:4b",
+      "diagnostic": {
+        "python": "3.11.5",
+        "config": "/private/tmp/oat-phase2-final-verified/openai-compatible/home/config/config.yaml",
+        "home": "/private/tmp/oat-phase2-final-verified/openai-compatible/home",
+        "models": [
+          {
+            "model": "qwen3.5:4b",
+            "status": "ok",
+            "inference_measured": true,
+            "hint": "Requested checks passed; task quality not measured",
+            "roles": [
+              "leader",
+              "worker",
+              "eval-author/judge eligible"
+            ]
+          }
+        ],
+        "errors": [],
+        "warnings": [
+          "Privacy uses regex rules; person/entity detection is not installed. Local-only use needs no extra package."
+        ],
+        "optional_features": {
+          "cloud_litellm": false,
+          "rag": false,
+          "privacy_ner": false
+        },
+        "ok": true
+      },
+      "commands": [
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "init",
+            "--yes",
+            "--provider",
+            "openai-compatible",
+            "--model",
+            "qwen3.5:4b",
+            "--base-url",
+            "http://127.0.0.1:11434/v1",
+            "--timeout",
+            "180",
+            "--reasoning-effort",
+            "none"
+          ],
+          "exit": 0,
+          "seconds": 0.45,
+          "stdout": "Team configured: Leader=qwen3.5:4b; 1 deployment(s). Config: /private/tmp/oat-phase2-final-verified/openai-compatible/home/config/config.yaml\nBuilt-in roles: assistant, writer, researcher, repo, editor. One model can serve several roles.\nNot yet verified. Next: ouragentteams doctor --infer\nThen: ouragentteams ask \"Introduce your team in three sentences\"\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "doctor",
+            "--infer",
+            "--timeout",
+            "180",
+            "--json"
+          ],
+          "exit": 0,
+          "seconds": 1.96,
+          "stdout": "{\n  \"python\": \"3.11.5\",\n  \"config\": \"/private/tmp/oat-phase2-final-verified/openai-compatible/home/config/config.yaml\",\n  \"home\": \"/private/tmp/oat-phase2-final-verified/openai-compatible/home\",\n  \"models\": [\n    {\n      \"model\": \"qwen3.5:4b\",\n      \"status\": \"ok\",\n      \"inference_measured\": true,\n      \"hint\": \"Requested checks passed; task quality not measured\",\n      \"roles\": [\n        \"leader\",\n        \"worker\",\n        \"eval-author/judge eligible\"\n      ]\n    }\n  ],\n  \"errors\": [],\n  \"warnings\": [\n    \"Privacy uses regex rules; person/entity detection is not installed. Local-only use needs no extra package.\"\n  ],\n  \"optional_features\": {\n    \"cloud_litellm\": false,\n    \"rag\": false,\n    \"privacy_ner\": false\n  },\n  \"ok\": true\n}\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "start",
+            "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+            "--workspace",
+            "/private/tmp/oat-phase2-final-verified/openai-compatible/work",
+            "--draft",
+            "release.md",
+            "--acceptance",
+            "/private/tmp/oat-phase2-final-verified/openai-compatible/work/acceptance.json",
+            "--no-watchdog",
+            "--max-seconds",
+            "600",
+            "--max-rounds",
+            "2"
+          ],
+          "exit": 0,
+          "seconds": 63.29,
+          "stdout": "╭─────────────────────────────── ourAgentTeams ────────────────────────────────╮\n│   Session: initializing...                                                   │\n│   Leader:  qwen3.5:4b (local)                                                │\n│   State:   received                                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\n项目：/private/tmp/oat-phase2-final-verified/openai-compatible/work · \n工作区：/private/tmp/oat-phase2-final-verified/openai-compatible/work · \n草稿：release.md\n\n[Privacy] Scanning for sensitive information...\nNo sensitive information detected\n\n[Analysis] Leader is analyzing the task...\n\n[Planning] Decomposing into subtasks...\n\nAnalysis: 任务需要从 facts.txt 读取两条事实信息，基于这些内容撰写并发布说明到 \nrelease.md，需严格保留提交号且仅使用材料中的事实。\nDecomposed into 3 subtasks\nTask Plan\n├── ... [1] 读取发布材料  ->  qwen3.5:4b  (importance: 9)\n├── ... [2] 生成发布说明草稿  ->  qwen3.5:4b  (importance: 8)\n└── ... [3] 创建发布变更日志  ->  qwen3.5:4b  (importance: 10)\n\n[Executing] Running subtasks...\n纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。\n  >>> sub_1 -> qwen3.5:4b\n  OK  sub_1 (qwen3.5:4b) — 1050 tokens, $0.0000, 6.4s\n阶段：评审 · sub_1\n  [Review] sub_1: score 8.0 PASS\n纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。\n  >>> sub_2 -> qwen3.5:4b\n  OK  sub_2 (qwen3.5:4b) — 481 tokens, $0.0000, 3.5s\n阶段：评审 · sub_2\n  [Review] sub_2: score 8.0 PASS\n首次运行：尚无已发布能力快照，仅按角色与显式文件授权执行；质量尚未验证。\n  >>> sub_3 -> qwen3.5:4b\n  OK  sub_3 (qwen3.5:4b) — 1180 tokens, $0.0000, 6.5s\n阶段：评审 · sub_3\n  [Review] sub_3: score 8.0 PASS\n\n[Reviewing] Leader is reviewing results...\n\n[Integrating] Merging final output...\n\n\n目标验收 · 第 1 轮 · 通过\n会话：sess_20261206_193704_eb975c · 状态：delivered\n\n═══ Final Output ═══\n\n## Release Notes\n\n-  修复预算重复预留问题。\n-  新增项目偏好隔离功能。\n\n已核验文件：/private/tmp/oat-phase2-final-verified/openai-compatible/work/releas\ne.md\n\nAverage quality: 8.0/10\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "resume",
+            "sess_20261206_193704_eb975c"
+          ],
+          "exit": 0,
+          "seconds": 0.58,
+          "stdout": "╭─────────────────────────────── ourAgentTeams ────────────────────────────────╮\n│   Session: sess_20261206_193704_eb975c                                       │\n│   Leader:  qwen3.5:4b (local)                                                │\n│   State:   resuming                                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\n会话：sess_20261206_193704_eb975c · 状态：delivered\n\n═══ Final Output ═══\n\n## Release Notes\n\n-  修复预算重复预留问题。\n-  新增项目偏好隔离功能。\n\n已核验文件：/private/tmp/oat-phase2-final-verified/openai-compatible/work/releas\ne.md\n",
+          "stderr": ""
+        }
+      ],
+      "snapshot": {
+        "session_id": "sess_20261206_193704_eb975c",
+        "original_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "sanitized_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "subtasks": [
+          {
+            "id": "sub_1",
+            "title": "读取发布材料",
+            "description": "通过 research 操作读取 facts.txt 文件内容，提取包含 abc123 和 def456 的两条事实信息。",
+            "importance": 9,
+            "required_skills": [
+              "reading"
+            ],
+            "depends_on": [],
+            "estimated_tokens": 800,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "## Release Notes\n\n- [abc123] 修复预算重复预留。\n- [def456] 新增项目偏好隔离。",
+            "operation": "research"
+          },
+          {
+            "id": "sub_2",
+            "title": "生成发布说明草稿",
+            "description": "基于读取到的两条事实信息，撰写简洁的中文发布说明，确保包含 abc123 和 def456 两个提交号。",
+            "importance": 8,
+            "required_skills": [
+              "writing"
+            ],
+            "depends_on": [
+              "sub_1"
+            ],
+            "estimated_tokens": 900,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "## Release Notes\n\n- [abc123] 修复预算重复预留问题。\n- [def456] 新增项目偏好隔离功能。",
+            "operation": "writing"
+          },
+          {
+            "id": "sub_3",
+            "title": "创建发布变更日志",
+            "description": "使用 changelog 操作将 sub_2 生成的中文发布说明保存为 release.md，确保不超过6行。",
+            "importance": 10,
+            "required_skills": [
+              "file_writing"
+            ],
+            "depends_on": [
+              "sub_2"
+            ],
+            "estimated_tokens": 500,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "draft saved",
+            "operation": "changelog"
+          }
+        ],
+        "cost_used_usd": 0.0,
+        "leader_model": "qwen3.5:4b",
+        "state": "delivered",
+        "placeholder_map": {},
+        "reviews": [
+          {
+            "subtask_id": "sub_1",
+            "quality_score": 8.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "任务执行准确且完整，成功提取了包含指定标识符的两条事实信息并格式化为清晰的发布说明。",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "c646bf647714452d81f5f0240631e3f4"
+          },
+          {
+            "subtask_id": "sub_2",
+            "quality_score": 8.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "发布说明草稿准确包含两个提交号及对应功能描述，格式清晰简洁。",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "c88a0b0e80694d92a1ad7bc1518f9940"
+          },
+          {
+            "subtask_id": "sub_3",
+            "quality_score": 8.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "任务已成功完成，发布说明已按规范保存且行数符合要求",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "07e0bd30462646858790e59e225bf356"
+          }
+        ],
+        "stats": {
+          "sub_1": {
+            "attempt": "c646bf647714452d81f5f0240631e3f4",
+            "tokens_used": 1050.0,
+            "elapsed_s": 6.4239999999999995,
+            "cost_usd": 0.0
+          },
+          "sub_2": {
+            "attempt": "c88a0b0e80694d92a1ad7bc1518f9940",
+            "tokens_used": 481.0,
+            "elapsed_s": 3.514,
+            "cost_usd": 0.0
+          },
+          "sub_3": {
+            "attempt": "07e0bd30462646858790e59e225bf356",
+            "tokens_used": 1180.0,
+            "elapsed_s": 6.473999999999999,
+            "cost_usd": 0.0
+          }
+        },
+        "output": "## Release Notes\n\n- [abc123] 修复预算重复预留问题。\n- [def456] 新增项目偏好隔离功能。\n\n已核验文件：/private/tmp/oat-phase2-final-verified/openai-compatible/work/release.md",
+        "task_budget": 20.0,
+        "workspace": "/private/tmp/oat-phase2-final-verified/openai-compatible/work",
+        "draft": "release.md",
+        "project": "/private/tmp/oat-phase2-final-verified/openai-compatible/work",
+        "artifacts": {
+          "release.md": "854b3e3f159a8e7be59c85a8"
+        },
+        "generation": 0,
+        "goal": {
+          "version": 1,
+          "contract": {
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "value": "def456"
+              },
+              {
+                "kind": "max_lines",
+                "value": 6
+              }
+            ],
+            "criteria": [
+              "草稿保留 abc123 和 def456 两个提交号。",
+              "仅依据 facts.txt 的两条事实写中文发布说明。"
+            ],
+            "required_inputs": {}
+          },
+          "max_rounds": 2,
+          "max_calls": 80,
+          "remaining_seconds": 539.4443640708923,
+          "deadline": null,
+          "calls": 13,
+          "tokens": 6901,
+          "round": 1,
+          "phase": "delivered",
+          "history": [
+            {
+              "round": 1,
+              "checks": [
+                {
+                  "kind": "contains",
+                  "value": "abc123",
+                  "passed": true
+                },
+                {
+                  "kind": "contains",
+                  "value": "def456",
+                  "passed": true
+                },
+                {
+                  "kind": "max_lines",
+                  "value": 6,
+                  "passed": true
+                }
+              ],
+              "artifact": {
+                "path": "/private/tmp/oat-phase2-final-verified/openai-compatible/work/release.md",
+                "digest": "854b3e3f159a8e7be59c85a8",
+                "bytes": 107
+              },
+              "model_assessment": {
+                "passed": true,
+                "unmet": [],
+                "evidence": [
+                  "- [abc123] ... - [def456]",
+                  "修复预算重复预留。新增项目偏好隔离功能。"
+                ],
+                "question": "",
+                "criteria": {
+                  "c0": "草稿保留 abc123 和 def456 两个提交号。",
+                  "c1": "仅依据 facts.txt 的两条事实写中文发布说明。"
+                },
+                "results": {
+                  "c0": {
+                    "passed": true,
+                    "evidence": "- [abc123] ... - [def456]"
+                  },
+                  "c1": {
+                    "passed": true,
+                    "evidence": "修复预算重复预留。新增项目偏好隔离功能。"
+                  }
+                }
+              },
+              "passed": true,
+              "unmet": [],
+              "question": "",
+              "output_digest": "854b3e3f159a8e7be59c85a8",
+              "draft": "release.md"
+            }
+          ],
+          "question": "",
+          "answers": [],
+          "inputs": {},
+          "tools": {
+            "sub_3": {
+              "attempt": "07e0bd30462646858790e59e225bf356",
+              "path": "release.md",
+              "digest": "854b3e3f159a8e7be59c85a8",
+              "status": "committed"
+            }
+          },
+          "reason": "",
+          "original_draft": "release.md",
+          "sources": {
+            "67a0b1465b3f3a34a39c1a7c": {
+              "subtask": "sub_1",
+              "kind": "tool",
+              "name": "read_file",
+              "args": {
+                "path": "facts.txt"
+              },
+              "result": "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。\n"
+            }
+          }
+        }
+      },
+      "draft": "## Release Notes\n\n- [abc123] 修复预算重复预留问题。\n- [def456] 新增项目偏好隔离功能。",
+      "sha256": "aff33b0cff34f3880f8db1c776d498b8691fed2f297c9aee9d128e3c860a6bc7",
+      "resume_no_extra_calls": true
+    }
+  ],
+  "development_failures": [
+    {
+      "reason": "Preflight omitted actual workspace authorization; fixed.",
+      "commands": [
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "init",
+            "--yes",
+            "--provider",
+            "openai-compatible",
+            "--model",
+            "gemma4:e2b",
+            "--base-url",
+            "http://127.0.0.1:11434/v1",
+            "--timeout",
+            "180"
+          ],
+          "exit": 0,
+          "seconds": 0.44,
+          "stdout": "Team configured: Leader=gemma4:e2b; 1 deployment(s). Config: /private/tmp/oat-phase2-real-final/openai-compatible/home/config/config.yaml\nBuilt-in roles: assistant, writer, researcher, repo, editor. One model can serve several roles.\nNot yet verified. Next: ouragentteams doctor --infer\nThen: ouragentteams ask \"Introduce your team in three sentences\"\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "doctor",
+            "--infer",
+            "--timeout",
+            "180",
+            "--json"
+          ],
+          "exit": 0,
+          "seconds": 20.53,
+          "stdout": "{\n  \"python\": \"3.11.5\",\n  \"config\": \"/private/tmp/oat-phase2-real-final/openai-compatible/home/config/config.yaml\",\n  \"home\": \"/private/tmp/oat-phase2-real-final/openai-compatible/home\",\n  \"models\": [\n    {\n      \"model\": \"gemma4:e2b\",\n      \"status\": \"ok\",\n      \"inference_measured\": true,\n      \"hint\": \"Ready\",\n      \"roles\": [\n        \"leader\",\n        \"worker\",\n        \"eval-author/judge eligible\"\n      ]\n    }\n  ],\n  \"errors\": [],\n  \"warnings\": [\n    \"Privacy uses regex rules; person/entity detection is not installed. Local-only use needs no extra package.\"\n  ],\n  \"optional_features\": {\n    \"cloud_litellm\": false,\n    \"rag\": false,\n    \"privacy_ner\": false\n  },\n  \"ok\": true\n}\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "start",
+            "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+            "--workspace",
+            "/private/tmp/oat-phase2-real-final/openai-compatible/work",
+            "--draft",
+            "release.md",
+            "--acceptance",
+            "/private/tmp/oat-phase2-real-final/openai-compatible/work/acceptance.json",
+            "--no-watchdog",
+            "--max-seconds",
+            "600",
+            "--max-rounds",
+            "2"
+          ],
+          "exit": 2,
+          "seconds": 14.23,
+          "stdout": "╭─────────────────────────────── ourAgentTeams ────────────────────────────────╮\n│   Session: initializing...                                                   │\n│   Leader:  gemma4:e2b (local)                                                │\n│   State:   received                                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\n项目：/private/tmp/oat-phase2-real-final/openai-compatible/work · \n工作区：/private/tmp/oat-phase2-real-final/openai-compatible/work · \n草稿：release.md\n会话：sess_20261206_192155_f74cef · 状态：waiting_input\n\n═══ Final Output ═══\n\n目标尚未完成：请提供 facts.txt 的内容，我才能为您保存发布说明。\n会话：sess_20261206_192155_f74cef\n\nAverage quality: 0.0/10\n",
+          "stderr": ""
+        }
+      ],
+      "snapshot": {
+        "session_id": "sess_20261206_192155_f74cef",
+        "original_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "sanitized_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "subtasks": [],
+        "cost_used_usd": 0.0,
+        "leader_model": "gemma4:e2b",
+        "state": "waiting_input",
+        "placeholder_map": {},
+        "reviews": [],
+        "stats": {},
+        "output": "",
+        "task_budget": 20.0,
+        "workspace": "/private/tmp/oat-phase2-real-final/openai-compatible/work",
+        "draft": "release.md",
+        "project": "/private/tmp/oat-phase2-real-final/openai-compatible/work",
+        "artifacts": {},
+        "generation": 0,
+        "goal": {
+          "version": 1,
+          "contract": {
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "value": "def456"
+              },
+              {
+                "kind": "max_lines",
+                "value": 6
+              }
+            ],
+            "criteria": [
+              "草稿保留 abc123 和 def456 两个提交号。",
+              "仅依据 facts.txt 的两条事实写中文发布说明。"
+            ],
+            "required_inputs": {}
+          },
+          "max_rounds": 2,
+          "max_calls": 80,
+          "remaining_seconds": 586.4795289039612,
+          "deadline": null,
+          "calls": 1,
+          "tokens": 1158,
+          "round": 1,
+          "phase": "waiting_input",
+          "history": [],
+          "question": "请提供 facts.txt 的内容，我才能为您保存发布说明。",
+          "answers": [],
+          "inputs": {},
+          "tools": {},
+          "reason": "请提供 facts.txt 的内容，我才能为您保存发布说明。",
+          "original_draft": "release.md"
+        }
+      }
+    },
+    {
+      "reason": "Gemma produced invalid dependency IDs twice; stopped before execution.",
+      "commands": [
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "init",
+            "--yes",
+            "--provider",
+            "openai-compatible",
+            "--model",
+            "gemma4:e2b",
+            "--base-url",
+            "http://127.0.0.1:11434/v1",
+            "--timeout",
+            "180"
+          ],
+          "exit": 0,
+          "seconds": 0.38,
+          "stdout": "Team configured: Leader=gemma4:e2b; 1 deployment(s). Config: /private/tmp/oat-phase2-compatible-repair/openai-compatible/home/config/config.yaml\nBuilt-in roles: assistant, writer, researcher, repo, editor. One model can serve several roles.\nNot yet verified. Next: ouragentteams doctor --infer\nThen: ouragentteams ask \"Introduce your team in three sentences\"\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "doctor",
+            "--infer",
+            "--timeout",
+            "180",
+            "--json"
+          ],
+          "exit": 0,
+          "seconds": 3.38,
+          "stdout": "{\n  \"python\": \"3.11.5\",\n  \"config\": \"/private/tmp/oat-phase2-compatible-repair/openai-compatible/home/config/config.yaml\",\n  \"home\": \"/private/tmp/oat-phase2-compatible-repair/openai-compatible/home\",\n  \"models\": [\n    {\n      \"model\": \"gemma4:e2b\",\n      \"status\": \"ok\",\n      \"inference_measured\": true,\n      \"hint\": \"Ready\",\n      \"roles\": [\n        \"leader\",\n        \"worker\",\n        \"eval-author/judge eligible\"\n      ]\n    }\n  ],\n  \"errors\": [],\n  \"warnings\": [\n    \"Privacy uses regex rules; person/entity detection is not installed. Local-only use needs no extra package.\"\n  ],\n  \"optional_features\": {\n    \"cloud_litellm\": false,\n    \"rag\": false,\n    \"privacy_ner\": false\n  },\n  \"ok\": true\n}\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "start",
+            "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+            "--workspace",
+            "/private/tmp/oat-phase2-compatible-repair/openai-compatible/work",
+            "--draft",
+            "release.md",
+            "--acceptance",
+            "/private/tmp/oat-phase2-compatible-repair/openai-compatible/work/acceptance.json",
+            "--no-watchdog",
+            "--max-seconds",
+            "600",
+            "--max-rounds",
+            "2"
+          ],
+          "exit": 1,
+          "seconds": 84.81,
+          "stdout": "╭─────────────────────────────── ourAgentTeams ────────────────────────────────╮\n│   Session: initializing...                                                   │\n│   Leader:  gemma4:e2b (local)                                                │\n│   State:   received                                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\n项目：/private/tmp/oat-phase2-compatible-repair/openai-compatible/work · \n工作区：/private/tmp/oat-phase2-compatible-repair/openai-compatible/work · \n草稿：release.md\n\n[Privacy] Scanning for sensitive information...\nNo sensitive information detected\n\n[Analysis] Leader is analyzing the task...\n\n[Planning] Decomposing into subtasks...\n会话：sess_20261206_192919_02fbeb · 状态：blocked\n\n═══ Final Output ═══\n\n目标尚未完成：Subtask 'sub_1' depends on non-existent task ''\n会话：sess_20261206_192919_02fbeb\n\nAverage quality: 0.0/10\n",
+          "stderr": ""
+        }
+      ],
+      "snapshot": {
+        "session_id": "sess_20261206_192919_02fbeb",
+        "original_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "sanitized_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "subtasks": [],
+        "cost_used_usd": 0.0,
+        "leader_model": "gemma4:e2b",
+        "state": "blocked",
+        "placeholder_map": {},
+        "reviews": [],
+        "stats": {},
+        "output": "",
+        "task_budget": 20.0,
+        "workspace": "/private/tmp/oat-phase2-compatible-repair/openai-compatible/work",
+        "draft": "release.md",
+        "project": "/private/tmp/oat-phase2-compatible-repair/openai-compatible/work",
+        "artifacts": {},
+        "generation": 0,
+        "goal": {
+          "version": 1,
+          "contract": {
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "value": "def456"
+              },
+              {
+                "kind": "max_lines",
+                "value": 6
+              }
+            ],
+            "criteria": [
+              "草稿保留 abc123 和 def456 两个提交号。",
+              "仅依据 facts.txt 的两条事实写中文发布说明。"
+            ],
+            "required_inputs": {}
+          },
+          "max_rounds": 2,
+          "max_calls": 80,
+          "remaining_seconds": 515.6519641876221,
+          "deadline": null,
+          "calls": 4,
+          "tokens": 6724,
+          "round": 1,
+          "phase": "blocked",
+          "history": [],
+          "question": "",
+          "answers": [],
+          "inputs": {},
+          "tools": {},
+          "reason": "Subtask 'sub_1' depends on non-existent task ''",
+          "original_draft": "release.md"
+        }
+      }
+    },
+    {
+      "reason": "Default compatible reasoning returned empty intent content; explicit reasoning_effort=none passed later.",
+      "commands": [
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "init",
+            "--yes",
+            "--provider",
+            "openai-compatible",
+            "--model",
+            "qwen3.5:4b",
+            "--base-url",
+            "http://127.0.0.1:11434/v1",
+            "--timeout",
+            "180"
+          ],
+          "exit": 0,
+          "seconds": 0.42,
+          "stdout": "Team configured: Leader=qwen3.5:4b; 1 deployment(s). Config: /private/tmp/oat-phase2-compatible-qwen/openai-compatible/home/config/config.yaml\nBuilt-in roles: assistant, writer, researcher, repo, editor. One model can serve several roles.\nNot yet verified. Next: ouragentteams doctor --infer\nThen: ouragentteams ask \"Introduce your team in three sentences\"\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "doctor",
+            "--infer",
+            "--timeout",
+            "180",
+            "--json"
+          ],
+          "exit": 0,
+          "seconds": 17.66,
+          "stdout": "{\n  \"python\": \"3.11.5\",\n  \"config\": \"/private/tmp/oat-phase2-compatible-qwen/openai-compatible/home/config/config.yaml\",\n  \"home\": \"/private/tmp/oat-phase2-compatible-qwen/openai-compatible/home\",\n  \"models\": [\n    {\n      \"model\": \"qwen3.5:4b\",\n      \"status\": \"ok\",\n      \"inference_measured\": true,\n      \"hint\": \"Requested checks passed; task quality not measured\",\n      \"roles\": [\n        \"leader\",\n        \"worker\",\n        \"eval-author/judge eligible\"\n      ]\n    }\n  ],\n  \"errors\": [],\n  \"warnings\": [\n    \"Privacy uses regex rules; person/entity detection is not installed. Local-only use needs no extra package.\"\n  ],\n  \"optional_features\": {\n    \"cloud_litellm\": false,\n    \"rag\": false,\n    \"privacy_ner\": false\n  },\n  \"ok\": true\n}\n",
+          "stderr": ""
+        },
+        {
+          "command": [
+            "/tmp/oat-phase2-clean/venv/bin/python",
+            "-m",
+            "src.cli.main",
+            "start",
+            "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+            "--workspace",
+            "/private/tmp/oat-phase2-compatible-qwen/openai-compatible/work",
+            "--draft",
+            "release.md",
+            "--acceptance",
+            "/private/tmp/oat-phase2-compatible-qwen/openai-compatible/work/acceptance.json",
+            "--no-watchdog",
+            "--max-seconds",
+            "600",
+            "--max-rounds",
+            "2"
+          ],
+          "exit": 2,
+          "seconds": 38.0,
+          "stdout": "╭─────────────────────────────── ourAgentTeams ────────────────────────────────╮\n│   Session: initializing...                                                   │\n│   Leader:  qwen3.5:4b (local)                                                │\n│   State:   received                                                          │\n╰──────────────────────────────────────────────────────────────────────────────╯\n项目：/private/tmp/oat-phase2-compatible-qwen/openai-compatible/work · \n工作区：/private/tmp/oat-phase2-compatible-qwen/openai-compatible/work · \n草稿：release.md\n会话：sess_20261206_193156_d847bb · 状态：waiting_input\n\n═══ Final Output ═══\n\n目标尚未完成：未能可靠识别目标，请补充具体材料和期望交付物。\n会话：sess_20261206_193156_d847bb\n\nAverage quality: 0.0/10\n",
+          "stderr": ""
+        }
+      ],
+      "snapshot": {
+        "session_id": "sess_20261206_193156_d847bb",
+        "original_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "sanitized_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "subtasks": [],
+        "cost_used_usd": 0.0,
+        "leader_model": "qwen3.5:4b",
+        "state": "waiting_input",
+        "placeholder_map": {},
+        "reviews": [],
+        "stats": {},
+        "output": "",
+        "task_budget": 20.0,
+        "workspace": "/private/tmp/oat-phase2-compatible-qwen/openai-compatible/work",
+        "draft": "release.md",
+        "project": "/private/tmp/oat-phase2-compatible-qwen/openai-compatible/work",
+        "artifacts": {},
+        "generation": 0,
+        "goal": {
+          "version": 1,
+          "contract": {
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "value": "def456"
+              },
+              {
+                "kind": "max_lines",
+                "value": 6
+              }
+            ],
+            "criteria": [
+              "草稿保留 abc123 和 def456 两个提交号。",
+              "仅依据 facts.txt 的两条事实写中文发布说明。"
+            ],
+            "required_inputs": {}
+          },
+          "max_rounds": 2,
+          "max_calls": 80,
+          "remaining_seconds": 562.7809710502625,
+          "deadline": null,
+          "calls": 1,
+          "tokens": 1618,
+          "round": 1,
+          "phase": "waiting_input",
+          "history": [],
+          "question": "未能可靠识别目标，请补充具体材料和期望交付物。",
+          "answers": [],
+          "inputs": {},
+          "tools": {},
+          "reason": "未能可靠识别目标，请补充具体材料和期望交付物。",
+          "original_draft": "release.md"
+        }
+      }
+    }
+  ],
+  "local_docker": "\nCannot connect to the Docker daemon at unix:///Users/aclitice/.docker/run/docker.sock. Is the docker daemon running?\n",
+  "limits": [
+    "No real paid cloud provider tested",
+    "No Windows, llama.cpp, vLLM or LM Studio end-to-end claim",
+    "Installed acceptance uses --no-watchdog; watchdog recovery remains covered by offline tests",
+    "Gemma full planning remains unqualified under the tested compatible JSON-schema configuration"
+  ],
+  "legacy_environment_tests": "........................................................................ [ 45%]\n........................................................................ [ 91%]\n..............                                                           [100%]\n158 passed in 17.55s\n"
+}

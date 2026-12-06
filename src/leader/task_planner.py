@@ -165,31 +165,40 @@ async def plan_task(
                    "writing/creative 只生成文字，无法写文件，不能用它们作为文件交付步骤。")
     messages = [{"role": "user", "content": prompt}]
     from jsonschema import validate, ValidationError
+    from src.leader.dependency_validator import validate_dependencies, DependencyCycleError, DependencyValidationError
     for revision in range(2):
         resp = await json_chat(leader, schema=schema, messages=messages,
                                temperature=0.3, max_tokens=4096)
         try:
-            data = _extract_json(resp.content)
-        except (json.JSONDecodeError, IndexError) as exc:
-            raise ValueError("Leader 未生成有效计划，请重试或补充任务信息") from exc
-        if not isinstance(data, dict) or not isinstance(data.get("subtasks"), list) or not data["subtasks"]:
-            raise ValueError("Leader 计划缺少有效子任务")
-        try:
-            validate(data, schema)
-        except ValidationError as exc:
-            raise ValueError("Leader 计划字段无效：" + exc.message) from exc
-        if not required_draft or sum(writes_files(st["operation"]) for st in data["subtasks"]) == 1:
+            try:
+                data = _extract_json(resp.content)
+            except (json.JSONDecodeError, IndexError) as exc:
+                raise ValueError("Leader 未生成有效计划，请重试或补充任务信息") from exc
+            if not isinstance(data, dict) or not isinstance(data.get("subtasks"), list) or not data["subtasks"]:
+                raise ValueError("Leader 计划缺少有效子任务")
+            try:
+                validate(data, schema)
+            except ValidationError as exc:
+                raise ValueError("Leader 计划字段无效：" + exc.message) from exc
+            if required_draft and sum(writes_files(st["operation"]) for st in data["subtasks"]) != 1:
+                raise ValueError("Leader 计划必须包含恰好一个实际文件写入步骤，未执行任何子任务")
+            ids = [st["id"] for st in data["subtasks"]]
+            if any(not value.strip() for value in ids) or len(set(ids)) != len(ids):
+                raise ValueError("Leader 计划包含空的或重复的子任务 ID")
+            # Incremental repair plans may depend on retained tasks: GoalRunner
+            # validates their combined graph after mapping the new IDs.
+            if max_subtasks is None:
+                validate_dependencies(data["subtasks"])
             break
-        if revision:
-            raise ValueError("Leader 计划必须包含恰好一个实际文件写入步骤，未执行任何子任务")
-        messages.extend([
-            {"role": "assistant", "content": resp.content},
-            {"role": "user", "content": f"计划校验失败：必须恰好有一个实际写入 {required_draft} 的步骤。请将唯一文件交付步骤的 operation 修正为 {writers} 中的操作，保留原任务和依赖关系，返回完整计划。"},
-        ])
+        except (ValueError, DependencyCycleError, DependencyValidationError) as exc:
+            if revision:
+                raise ValueError(str(exc)) from exc
+            messages.extend([
+                {"role": "assistant", "content": resp.content},
+                {"role": "user", "content": "计划校验失败：" + str(exc) +
+                 "。修正错误并返回完整计划，保留原始目标与工具限制。depends_on 只能引用实际子任务 ID，无依赖用空数组 []，不能填 none/null。"},
+            ])
 
-    ids = [s["id"] for s in data["subtasks"]]
-    if any(not value.strip() for value in ids) or len(set(ids)) != len(ids):
-        raise ValueError("Leader 计划包含空的或重复的子任务 ID")
     subtasks = []
     for s in data.get("subtasks", []):
         subtasks.append(Subtask(

@@ -73,7 +73,7 @@ def _extract_json(text: str) -> dict:
     return json.loads(text.strip())
 
 
-async def classify(leader: BaseModelWorker, user_input: str) -> ClassifyResult:
+async def classify(leader: BaseModelWorker, user_input: str, *, tool_context: str = "") -> ClassifyResult:
     """Ask Leader to classify a user query (single fast LLM call)."""
     from src.leader.roles import catalog, operation_names
     roles, operations = catalog()
@@ -82,6 +82,8 @@ async def classify(leader: BaseModelWorker, user_input: str) -> ClassifyResult:
     prompt += "\n闲聊用 chat；必要信息缺失用 clarify 并询问；需要有依赖的多个步骤用 team。"
     prompt += "\n写入文件必须使用具备 write_draft 的角色对应操作；不能把写文件归为普通 writing。"
     prompt += "\n角色工具：" + json.dumps({k: v["tools"] for k, v in roles.items()})
+    if tool_context:
+        prompt += "\n当前执行环境授权（工具由后续角色执行，分类器不直接读文件）：\n" + tool_context
     from src.models.bounded import json_chat
     from src.models.contracts import INTENT
     examples = [

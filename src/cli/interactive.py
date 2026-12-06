@@ -35,6 +35,7 @@ from src.memory.preferences import scoped_profile
 from src.models.gateway import adapter, project_scope
 from src.leader.roles import execute, tool_description
 import os
+import time
 from src.models.local_model import OllamaWorker
 from src.models.bounded import BoundedWorker
 from src.leader.delivery import verify_artifact
@@ -126,7 +127,9 @@ def _handle_single(
                 "output": result.final_output, "session": orch.session_id, "state": orch.state.value}
     with console.status("Leader 正在判断任务…（Ctrl+C 可取消）"):
         try:
-            cr = run_coro(classify(leader, (_format_context(transcript)+"\n\n【当前用户消息】\n"+line).strip()))
+            from src.leader.roles import routing_context
+            cr = run_coro(classify(leader, (_format_context(transcript)+"\n\n【当前用户消息】\n"+line).strip(),
+                tool_context=routing_context(os.environ.get("OURAGENTTEAMS_WORKSPACE"), os.environ.get("OURAGENTTEAMS_DRAFT"))))
         except Exception as exc:
             console.print(f"任务识别未完成：{type(exc).__name__}。请重试。", style="red", markup=False)
             return {"action": "blocked", "reason": type(exc).__name__}
@@ -473,13 +476,12 @@ def run_interactive() -> None:
     from src.cli.main import _progress_callback, _run
 
     cfg = load_config()
-    leader = OllamaWorker(model=cfg.leader.model, base_url=cfg.leader.ollama_base_url, timeout=cfg.monitor.timeout_threshold_s)
+    leader = adapter(cfg, cfg.leader.model, "leader-chat:" + str(time.time_ns()))
 
     if not _run(leader.ping()):
         console.print(
-            f"[red]无法连接 Ollama（{cfg.leader.ollama_base_url}）或没有模型 "
-            f"{cfg.leader.model!r}。[/red]\n"
-            f"[dim]请确认 ollama 已运行，并执行: ollama pull {cfg.leader.model}[/dim]"
+            f"[red]Leader {cfg.leader.model!r} 不可用。[/red]\n"
+            "请运行 ouragentteams doctor --infer 查看原因。"
         )
         raise typer.Exit(1)
 
@@ -513,8 +515,13 @@ def run_interactive() -> None:
             continue
         if line.startswith("/leader "):
             model = line.partition(" ")[2].strip()
-            candidate = OllamaWorker(model, base_url=cfg.leader.ollama_base_url, timeout=cfg.monitor.timeout_threshold_s)
-            if _run(candidate.ping()):
+            try:
+                candidate = adapter(cfg, model, "leader-switch:" + str(time.time_ns()))
+                available = _run(candidate.ping())
+            except Exception as exc:
+                console.print(f"无法切换：{type(exc).__name__}；请先注册模型并运行 doctor。", markup=False)
+                continue
+            if available:
                 cfg.leader.model, leader = model, candidate
                 console.print(f"当前会话 Leader 已切换为 {model}", markup=False)
             else:

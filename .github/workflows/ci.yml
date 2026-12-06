@@ -21,8 +21,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-release.txt
-          pip install "pytest>=7"
+          pip install ".[dev]"
 
       - name: Run tests
         run: |
@@ -32,11 +31,16 @@ jobs:
       - name: Build and smoke-test the installed wheel
         run: |
           python -m pip wheel --no-deps . -w dist
-          python -m pip install --no-deps dist/*.whl
+          python -m venv "$RUNNER_TEMP/oat-fresh"
+          "$RUNNER_TEMP/oat-fresh/bin/pip" install dist/*.whl
+          export PATH="$RUNNER_TEMP/oat-fresh/bin:$PATH"
           cd "$RUNNER_TEMP"
           export OURAGENTTEAMS_HOME="$RUNNER_TEMP/oat-wheel-home"
           ouragentteams --help
+          ouragentteams init --yes --model ci-model
           ouragentteams config list-workers
+          ouragentteams doctor --json > doctor.json && exit 1 || test $? -eq 1
+          python -c 'import json; r=json.load(open("doctor.json")); assert r["models"][0]["status"] == "service_unreachable"'
           ouragentteams eval import "$GITHUB_WORKSPACE/examples/evals/repository.jsonl"
 
   container:

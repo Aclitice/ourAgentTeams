@@ -10,7 +10,7 @@ help:
 	@echo ""
 	@echo "  ourAgentTeams — Available Make Targets"
 	@echo "  ─────────────────────────────────────────────────────"
-	@echo "  make setup           Auto-detect uv/venv and install (macOS/Linux)"
+	@echo "  make setup           Create venv and install core package (macOS/Linux)"
 	@echo "  make setup-conda     Create conda env 'ouragentteams'"
 	@echo "  make setup-docker    Build Docker image"
 	@echo "  make test            Run pytest test suite"
@@ -19,7 +19,7 @@ help:
 	@echo "  ─────────────────────────────────────────────────────"
 	@echo ""
 
-# ── Path A: uv / venv (auto-detect) ──────────────────────────────
+# ── Path A: Python venv ──────────────────────────────
 
 setup:
 	@bash setup.sh
@@ -34,8 +34,6 @@ setup-conda:
 	else \
 		conda env create -f environment.yml; \
 	fi
-	@echo "[make] Downloading spacy language model..."
-	@conda run -n ouragentteams python -m spacy download en_core_web_lg
 	@mkdir -p data/tasks data/sessions data/memory data/vectorstore
 	@echo ""
 	@echo "[make] Done! Activate with:"

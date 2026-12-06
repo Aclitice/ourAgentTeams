@@ -75,3 +75,6 @@ data/*.lock
 
 # Named evaluation experiments contain private tasks, answers and human labels.
 data/experiments/
+
+# init --force can back up legacy user configuration.
+config/config.*.bak.yaml

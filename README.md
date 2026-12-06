@@ -13,7 +13,7 @@ My blog : [https://aclitice.com](https://aclitice.com)
 
 **ourAgentTeams** is a command-line assistant for **multi-step work**: you describe what you want once; the app breaks it into pieces, routes each piece to a suitable model, tracks progress, and returns a **single final answer** — without you managing prompts for every sub-step.
 
-The **leader** runs on your machine (via [Ollama](https://ollama.com)). You can stay **fully local**, or **add cloud API models** when you need stronger or specialized workers. Orchestration stays on your side; sensitive text is not sent to the cloud until you choose API workers (and even then optional redaction helps).
+The orchestration runs on your machine. The **leader**, workers and evaluation roles share configurable Ollama, OpenAI-compatible or LiteLLM model adapters. You can stay **fully local**, or **add cloud API models** when you need stronger or specialized workers. Orchestration stays on your side; sensitive text is not sent to the cloud until you choose API workers (and even then optional redaction helps).
 
 ---
 
@@ -47,31 +47,32 @@ The **leader** runs on your machine (via [Ollama](https://ollama.com)). You can 
 
 ---
 
-## Install
+## Install and initialize
 
-**Option A — script (picks venv / conda / uv when present)**
-
-```bash
-bash setup.sh
-# then: source .venv/bin/activate   # or follow the script’s hint
-```
-
-**Option B — minimal**
+Python 3.11+ and a running model server are required. A single model is enough.
+Install this development branch in an isolated environment (not yet a stable release):
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -U pip
-pip install -e .
+python -m pip install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"
+export OURAGENTTEAMS_LOCAL_ONLY=1
+ouragentteams init
+ouragentteams doctor --infer
+ouragentteams ask "Introduce your team in three sentences"
 ```
 
-**Option C — see** `Makefile` **for** `conda` / **Docker** targets.
+`init` discovers local model IDs and lets you choose a Leader and additional workers.
+It never downloads models or overwrites an existing configuration silently. Default installed
+state is `~/.ouragentteams`; set `OURAGENTTEAMS_HOME` before any command to isolate teams.
+For a source checkout: `pip install -e .`, then use a separate `OURAGENTTEAMS_HOME`.
+On Windows activate `.venv\Scripts\Activate.ps1` and set environment variables with `$env:NAME="value"`.
 
-Pull a model Ollama can run (match or update `leader.model` in `config/config.yaml`):
-
-```bash
-ollama pull qwen2.5:7b    # example; pick one that fits your GPU/RAM
-```
+The core install does not include model weights, LiteLLM, Chroma or Presidio. See
+[setup, model adapters, team roles and first file task](docs/getting-started.md) for
+non-interactive initialization, OpenAI-compatible servers, remote API credentials,
+optional extras and diagnostics. [Goal execution and resume](docs/goal-execution.md)
+describes bounded continuous work and acceptance.
 
 ---
 

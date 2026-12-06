@@ -1,13 +1,2 @@
-litellm>=1.40
-httpx[socks]>=0.27,<1
-chromadb>=0.5
-typer>=0.12
-rich>=13
-presidio-analyzer>=2.2
-presidio-anonymizer>=2.2
-tiktoken>=0.7
-sqlalchemy>=2
-pyyaml>=6
-aiofiles>=23
-croniter>=2.0
-jsonschema>=4.18
+# Minimal local install; optional features: .[cloud], .[rag], .[privacy]
+-e .

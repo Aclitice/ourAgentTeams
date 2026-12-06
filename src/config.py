@@ -101,10 +101,13 @@ class WorkerEntry:
     price_input: float | None = None
     price_output: float | None = None
     key_env: str | None = None
+    base_url: str | None = None
+    structured_output: bool = True
+    reasoning_effort: str | None = None
 
     @property
     def version_id(self):
-        spec = ["generation-v2-no-thinking", self.provider, self.model, self.revision, self.max_context, sorted(self.roles)]
+        spec = ["generation-v2-no-thinking", self.provider, self.model, self.revision, self.max_context, sorted(self.roles), self.base_url, self.structured_output, self.reasoning_effort]
         return hashlib.sha256(json.dumps(spec).encode()).hexdigest()[:20]
 
 
@@ -187,6 +190,8 @@ def load_config(path: Path | None = None) -> AppConfig:
         _config_path=path,
         _mtime=path.stat().st_mtime,
     )
+    from src.models.registry import validate_config
+    validate_config(cfg)
     return cfg
 
 
@@ -211,7 +216,7 @@ def save_config(cfg: AppConfig, path: Path | None = None) -> None:
                         "model": w.model,
                         "provider": w.provider,
                         "strengths": w.strengths or None,
-                        **{k: getattr(w, k) for k in ("roles", "revision", "max_context", "price_input", "price_output", "key_env")},
+                        **{k: getattr(w, k) for k in ("roles", "revision", "max_context", "price_input", "price_output", "key_env", "base_url", "structured_output", "reasoning_effort")},
                     }.items()
                     if v is not None
                 }
@@ -225,7 +230,7 @@ def save_config(cfg: AppConfig, path: Path | None = None) -> None:
                         "provider": w.provider,
                         # API keys must be set via environment variables, never saved to config
                         "strengths": w.strengths or None,
-                        **{k: getattr(w, k) for k in ("roles", "revision", "max_context", "price_input", "price_output", "key_env")},
+                        **{k: getattr(w, k) for k in ("roles", "revision", "max_context", "price_input", "price_output", "key_env", "base_url", "structured_output", "reasoning_effort")},
                     }.items()
                     if v is not None
                 }

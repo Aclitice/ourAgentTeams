@@ -95,11 +95,13 @@ def choose(
             reason = "role"
         elif w.max_context < context:
             reason = "context"
-        elif cloud and (only_local(cfg) or available <= 0):
+        elif cloud and only_local(cfg):
             reason = "privacy/budget"
         elif cloud:
             try:
-                pricing(w)
+                rates = pricing(w)
+                if available <= 0 and any(rates):
+                    reason = "privacy/budget"
             except ValueError:
                 reason = "unknown price"
         overlap = len(set(map(str.lower, skills)) & set(map(str.lower, w.strengths)))

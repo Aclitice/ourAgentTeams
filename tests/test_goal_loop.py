@@ -407,3 +407,21 @@ def test_empty_plan_never_passes_goal_acceptance(isolated, monkeypatch, tmp_path
     setup.integration = IntegrationResult('Leader claims done', [])
     verdict = asyncio.run(goal.GoalRunner(setup).assess())
     assert not verdict['passed'] and verdict['model_assessment'] is None
+
+
+def test_preflight_receives_actual_authorization_without_reading_file_content(isolated, monkeypatch, tmp_path):
+    from src.leader.query_router import ClassifyResult
+    cfg, leader = setup_runtime(monkeypatch, tmp_path)
+    setup = orch.Orchestrator(cfg).enable_goal()
+    setup.workspace, setup.draft = str(tmp_path), 'release.md'
+    (tmp_path / 'facts.txt').write_text('PRIVATE FILE CONTENT')
+    (tmp_path / '.hidden').write_text('hidden')
+    classifier = AsyncMock(return_value=ClassifyResult(action='team'))
+    monkeypatch.setattr('src.leader.query_router.classify', classifier)
+    assert asyncio.run(goal.GoalRunner(setup)._preflight()) == ''
+    context = classifier.await_args.kwargs['tool_context']
+    assert 'facts.txt' in context and 'release.md' in context and 'read_file' in context
+    assert 'PRIVATE FILE CONTENT' not in context and '.hidden' not in context
+    setup.goal['contract']['required_inputs'] = {'recipient': '发给谁？'}
+    assert '发给谁' in asyncio.run(goal.GoalRunner(setup)._preflight())
+    assert classifier.await_count == 1  # Real missing user inputs still stop before dispatch.

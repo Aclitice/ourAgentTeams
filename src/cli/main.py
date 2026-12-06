@@ -38,6 +38,10 @@ app = typer.Typer(
     help="ourAgentTeams — local LLM Leader orchestrates your AI workforce.",
 )
 
+from src.cli.onboarding import initialize, doctor
+app.command("init")(initialize)
+app.command("doctor")(doctor)
+
 leader_app = typer.Typer(help="Leader model management")
 config_app = typer.Typer(help="Worker model & API key management")
 profile_app = typer.Typer(help="User preference management")
@@ -357,24 +361,36 @@ def reload():
 
 @leader_app.command("list")
 def leader_list():
-    """List locally available Ollama models."""
+    """List models advertised by the configured Leader service."""
+    from src.models.registry import resolve, transport
+    from src.models.gateway import only_local
     cfg = load_config()
-    worker = OllamaWorker(model="dummy", base_url=cfg.leader.ollama_base_url)
-    models = _run(worker.list_models())
+    entry = resolve(cfg, cfg.leader.model)
+    if entry in cfg.workers_api and only_local(cfg):
+        raise typer.BadParameter("Local-only mode blocks remote discovery")
+    try:
+        models = _run(transport(entry, cfg.monitor.timeout_threshold_s).list_models())
+    except Exception as exc:
+        typer.echo(f"Model discovery failed ({type(exc).__name__}); run ouragentteams doctor")
+        raise typer.Exit(1)
     if not models:
-        console.print("[yellow]No models found. Is Ollama running?[/yellow]")
-        return
-    console.print("[bold]Available local models:[/bold]")
-    for m in models:
-        marker = " [green]<- current leader[/green]" if cfg.leader.model == m else ""
-        console.print(f"  - [cyan]{m}[/cyan]{marker}")
+        typer.echo("No models found. Run ouragentteams doctor for the failing stage.")
+        raise typer.Exit(1)
+    for model in models:
+        typer.echo(model + (" <- current leader" if model == cfg.leader.model else ""))
 
 
 @leader_app.command("use")
-def leader_use(model: str = typer.Argument(..., help="Model name (e.g. qwen2.5:72b)")):
+def leader_use(model: str = typer.Argument(..., help="Registered model ID")):
     """Switch the Leader model (persisted to config.yaml)."""
     cfg = load_config()
+    from src.models.registry import resolve
+    try:
+        selected = resolve(cfg, model)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from None
     old = cfg.leader.model
+    cfg.leader.provider = selected.provider
     cfg.leader.model = model
     save_config(cfg)
     console.print(f"Leader changed: [red]{old}[/red] -> [green]{model}[/green]")
@@ -389,7 +405,13 @@ def leader_switch(
     if not persist:
         raise typer.BadParameter("会话内切换请用 /leader MODEL；修改后续启动配置请添加 --persist。")
     cfg = load_config()
+    from src.models.registry import resolve
+    try:
+        selected = resolve(cfg, model)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from None
     old = cfg.leader.model
+    cfg.leader.provider = selected.provider
     cfg.leader.model = model
     if persist:
         save_config(cfg)
@@ -415,6 +437,8 @@ def config_add_worker(
     revision: str = "default", roles: str = "", key_env: Optional[str] = None,
     price_input: Optional[float] = None, price_output: Optional[float] = None,
     max_context: int = 32768,
+    provider: Optional[str] = None, base_url: Optional[str] = None, reasoning_effort: Optional[str] = None,
+    structured_output: bool = typer.Option(True, "--structured-output/--no-structured-output"),
 ):
     """Add a new worker model."""
     cfg = load_config()
@@ -424,9 +448,15 @@ def config_add_worker(
         raise typer.BadParameter("Duplicate deployment name")
     if max_context<1 or any(v is not None and v<0 for v in (price_input,price_output)):
         raise typer.BadParameter("Invalid context or price")
-    entry = WorkerEntry(model=model,provider="ollama" if local else "litellm",api_key=api_key,
+    entry = WorkerEntry(model=model,provider=provider or ("ollama" if local else "litellm"),api_key=api_key,
+        base_url=base_url, structured_output=structured_output, reasoning_effort=reasoning_effort,
         strengths=strength_list, revision=revision,roles=[r.strip() for r in roles.split(",") if r.strip()],
         key_env=key_env, price_input=price_input,price_output=price_output,max_context=max_context)
+    from src.models.registry import validate_entry
+    try:
+        validate_entry(entry, cfg, local=local)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from None
     (cfg.workers_local if local else cfg.workers_api).append(entry)
     save_config(cfg)
     console.print(f"Added {entry.model} ({entry.version_id})")
@@ -440,6 +470,8 @@ def config_remove_worker(
 ):
     """Remove a worker model."""
     cfg = load_config()
+    if model == cfg.leader.model:
+        raise typer.BadParameter("先用 leader use MODEL 切换 Leader，再移除当前部署。")
     orig_local = len(cfg.workers_local)
     orig_api = len(cfg.workers_api)
     cfg.workers_local = [w for w in cfg.workers_local if w.model != model]
@@ -457,26 +489,11 @@ def config_remove_worker(
 def config_verify(infer: bool = typer.Option(False, "--infer", help="Also test a real local completion"),
                   timeout: float = typer.Option(60,min=1)):
     """Check configured endpoints and report the failing stage."""
-    cfg = load_config()
-    errors = False
-    results = {}
-    for label,name in [("Leader",cfg.leader.model)]+[("Local worker",w.model) for w in cfg.workers_local]:
-        if name not in results:
-            worker=OllamaWorker(model=name,base_url=cfg.leader.ollama_base_url)
-            results[name]=_run(worker.diagnose(infer=infer,timeout=timeout))
-        result=results[name]
-        typer.echo(f"{label}: {name} {result.upper()}")
-        errors |= result!="ok"
-    for w in cfg.workers_api:
-        try:
-            ok = _run(adapter(cfg,w.model,"config-verify").ping())
-        except Exception as exc:
-            typer.echo(f"API worker: {w.model} {type(exc).__name__}")
-            errors = True
-        else:
-            typer.echo(f"API worker: {w.model} {'OK' if ok else 'UNREACHABLE'}")
-            errors |= not ok
-    if errors:
+    from src.cli.onboarding import report
+    results = report(load_config(), infer=infer, timeout=timeout)
+    for item in results:
+        typer.echo(f"{item['model']}: {item['status'].upper()} · {item['hint']}")
+    if any(item["status"] not in {"ok", "configured"} for item in results):
         raise typer.Exit(1)
 
 
@@ -610,7 +627,7 @@ def ask(task: str, workspace: Optional[str] = None, draft: Optional[str] = None,
             os.environ[keys[2]] = project
         cfg = load_config()
         show_context(cfg)
-        leader = OllamaWorker(cfg.leader.model, base_url=cfg.leader.ollama_base_url, timeout=cfg.monitor.timeout_threshold_s)
+        leader = adapter(cfg, cfg.leader.model, "leader-cli:" + str(time.time_ns()))
         result = _handle_single(task, [], cfg, leader, _run, review_plan=False)
         if result and (result.get("action") == "clarify" or result.get("state") == "waiting_input"):
             console.print("请在 chat 中直接补充，或使用 resume SESSION --answer '补充信息' 继续原目标。")
@@ -637,16 +654,18 @@ def ask(task: str, workspace: Optional[str] = None, draft: Optional[str] = None,
 def update_worker(model: str, revision: Optional[str] = None, strengths: Optional[str] = None,
                   roles: Optional[str] = None, max_context: Optional[int] = None,
                   price_input: Optional[float] = None, price_output: Optional[float] = None,
-                  detect_revision: bool = typer.Option(False, "--detect-revision")):
+                  detect_revision: bool = typer.Option(False, "--detect-revision"),
+                  provider: Optional[str] = None, base_url: Optional[str] = None, reasoning_effort: Optional[str] = None,
+                  structured_output: Optional[bool] = typer.Option(None, "--structured-output/--no-structured-output")):
     """Update a registered deployment; optionally discover its Ollama model digest."""
     cfg = load_config()
     worker = next((w for w in cfg.all_workers if w.model == model), None)
     if not worker:
         raise typer.BadParameter("Unknown worker")
     if detect_revision:
-        if worker not in cfg.workers_local or revision:
+        if worker.provider != "ollama" or worker not in cfg.workers_local or revision:
             raise typer.BadParameter("--detect-revision requires a local worker and no --revision")
-        client = OllamaWorker(model, base_url=cfg.leader.ollama_base_url)
+        client = adapter(cfg, model, "detect-revision")
         tags = _run(client._request("GET", "api/tags"))
         revision = next((m.get("digest") for m in tags.get("models", []) if model in {m.get("name"), m.get("model")}), None)
         if not revision:
@@ -657,11 +676,19 @@ def update_worker(model: str, revision: Optional[str] = None, strengths: Optiona
         if value is not None:
             if name == "max_context" and value < 1 or name.startswith("price_") and value < 0:
                 raise typer.BadParameter("Invalid context or price")
-            setattr(worker, name, value)
+            setattr(worker, name, None if name == "reasoning_effort" and value == "" else value)
     if strengths is not None:
         worker.strengths = [v.strip() for v in strengths.split(",") if v.strip()]
     if roles is not None:
         worker.roles = [v.strip() for v in roles.split(",") if v.strip()]
+    from src.models.registry import validate_entry
+    for name, value in {"provider": provider, "base_url": base_url, "structured_output": structured_output, "reasoning_effort": reasoning_effort}.items():
+        if value is not None:
+            setattr(worker, name, None if name == "reasoning_effort" and value == "" else value)
+    try:
+        validate_entry(worker, cfg, local=worker in cfg.workers_local)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from None
     save_config(cfg)
     console.print(f"已更新 {model} · {worker.version_id}", markup=False)
     if before != worker.version_id:
