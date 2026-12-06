@@ -1,0 +1,656 @@
+{
+  "date": "2026-12-06",
+  "base_commit": "dd89bc9ee38dd22b765f83606a540adcd1dd2b30",
+  "version": "0.3.0",
+  "pypi_uploaded": false,
+  "platform": "Darwin arm64",
+  "python": "3.11.5",
+  "model": "qwen3.5:4b",
+  "model_digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+  "local_only": true,
+  "core_test_result": "172 passed in 4.08s",
+  "legacy_test_result": "171 passed in 21.97s",
+  "legacy_final_added_test": "1 passed in 1.84s",
+  "distributions": [
+    {
+      "filename": "ouragentteams-0.3.0-py3-none-any.whl",
+      "sha256": "53ee602711784657e2bcd8d73253dc327343475226261dc52a5964a493f40a60"
+    },
+    {
+      "filename": "ouragentteams-0.3.0.tar.gz",
+      "sha256": "63a51ed309f6c6981932f713ba38e628835101369454df6d35f6231f16254ba4"
+    }
+  ],
+  "twine_check": "Checking /tmp/oat-init-final/packages/ouragentteams-0.3.0-py3-none-any.whl: PASSED\nChecking /tmp/oat-init-final/packages/ouragentteams-0.3.0.tar.gz: PASSED\n",
+  "scenarios": [
+    {
+      "scenario": "automatic",
+      "commands": [
+        {
+          "command": [
+            "/tmp/oat-init-final/fresh/bin/python",
+            "-m",
+            "src.cli.main",
+            "init",
+            "--yes"
+          ],
+          "exit": 0,
+          "seconds": 73.68,
+          "log": "[1/4] 环境：Python 3.11.5 · Darwin arm64 · 数据目录 /private/tmp/oat-init-final/real/automatic/home\n[2/4] 发现本机模型服务（只检查已知回环端口）…\n  1. ollama http://127.0.0.1:11434 · gemma4:e2b, qwen3.5:4b\n推荐 Leader：qwen3.5:4b · 此部署有真实示例交付记录，本机仍需验证\n先用一个模型承担 Leader、资料读取、写作与编辑角色，减少内存占用和模型切换\n团队：Leader=qwen3.5:4b；1 个模型；assistant / researcher / writer / editor 等角色。\n[3/4] 检查模型连接并验证真实生成…\n  qwen3.5:4b: OK · Requested checks passed; task quality not measured\n[4/4] 运行真实示例：读取材料 → 生成文件 → 验收。最多 2 轮、40 次调用、10 分钟。\n\n[Privacy] Scanning for sensitive information...\nNo sensitive information detected\n\n[Analysis] Leader is analyzing the task...\n\n[Planning] Decomposing into subtasks...\n\nAnalysis: 任务需要从 facts.txt 读取两条事实并编写中文发布说明至 \nrelease.md，需严格基于材料内容且不超过六行，因此核心是阅读文件和撰写草稿两个串行\n步骤。\nDecomposed into 2 subtasks\nTask Plan\n├── ... [1] 读取任务材料 facts.txt  ->  qwen3.5:4b  (importance: 9)\n└── ... [2] 生成并发布中文变更日志 release.md  ->  qwen3.5:4b  (importance: 8)\n\n[Executing] Running subtasks...\n纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。\n  >>> sub_1 -> qwen3.5:4b\n  OK  sub_1 (qwen3.5:4b) — 1093 tokens, $0.0000, 7.2s\n阶段：评审 · sub_1\n  [Review] sub_1: score 8.0 PASS\n首次运行：尚无已发布能力快照，仅按角色与显式文件授权执行；质量尚未验证。\n  >>> sub_2 -> qwen3.5:4b\n  OK  sub_2 (qwen3.5:4b) — 1304 tokens, $0.0000, 8.3s\n阶段：评审 · sub_2\n  [Review] sub_2: score 8.0 PASS\n\n[Reviewing] Leader is reviewing results...\n\n[Integrating] Merging final output...\n\n\n目标验收 · 第 1 轮 · 通过\n初始化完成：你的团队已成功交付并通过验收。\n示例文件：/private/tmp/oat-init-final/real/automatic/home/data/onboarding/runs/e7bfe25903d9/release.md\n- [abc123] 修复预算重复预留。\n- [def456] 新增项目偏好隔离。\n验收记录：/private/tmp/oat-init-final/real/automatic/home/data/onboarding/state.json；这次示例不代表所有任务能力，也不会发布能力分数。\n下一步：ouragentteams chat，或 ouragentteams ask \"你的任务\"\n",
+          "interrupted": false
+        },
+        {
+          "command": [
+            "/tmp/oat-init-final/fresh/bin/python",
+            "-m",
+            "src.cli.main",
+            "init",
+            "--yes"
+          ],
+          "exit": 0,
+          "seconds": 1.04,
+          "log": "[1/4] 环境：Python 3.11.5 · Darwin arm64 · 数据目录 /private/tmp/oat-init-final/real/automatic/home\n[2/4] 继续现有团队：Leader=qwen3.5:4b；保留已有配置。\n[3/4] 检查模型连接（已有交付记录，不重复生成）…\n  qwen3.5:4b: OK · Requested checks passed; task quality not measured\n[4/4] 已核验上次成功交付：/private/tmp/oat-init-final/real/automatic/home/data/onboarding/runs/e7bfe25903d9/release.md（内容与凭据匹配）。\n开始自己的任务：ouragentteams chat；重新实测：ouragentteams init --recheck\n",
+          "interrupted": false
+        }
+      ],
+      "state": {
+        "checks": [
+          {
+            "model": "qwen3.5:4b",
+            "status": "ok",
+            "inference_measured": false,
+            "hint": "Requested checks passed; task quality not measured",
+            "roles": [
+              "leader",
+              "worker",
+              "eval-author/judge eligible"
+            ]
+          }
+        ],
+        "environment": {
+          "python": "3.11.5",
+          "platform": "Darwin",
+          "architecture": "arm64",
+          "home": "/private/tmp/oat-init-final/real/automatic/home",
+          "ollama_cli": true,
+          "storage_writable": true
+        },
+        "session": "sess_20261206_204153_593eed",
+        "workspace": "/private/tmp/oat-init-final/real/automatic/home/data/onboarding/runs/e7bfe25903d9",
+        "fingerprint": "14e02d61c41cd2dd1a21deb4",
+        "status": "ready",
+        "reason": "",
+        "artifact": {
+          "path": "/private/tmp/oat-init-final/real/automatic/home/data/onboarding/runs/e7bfe25903d9/release.md",
+          "digest": "90cf99e698da1b92e95f7f9a",
+          "bytes": 77
+        },
+        "calls": 11
+      },
+      "snapshot": {
+        "session_id": "sess_20261206_204153_593eed",
+        "original_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "sanitized_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "subtasks": [
+          {
+            "id": "sub_1",
+            "title": "读取任务材料 facts.txt",
+            "description": "使用 research 工具中的 read_file 操作读取文件 'facts.txt'，获取其中包含的提交号 abc123、def456 及相关事实内容作为后续写作依据。",
+            "importance": 9,
+            "required_skills": [
+              "reading"
+            ],
+            "depends_on": [],
+            "estimated_tokens": 800,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "# Release Notes\n\n- [abc123] 修复预算重复预留。\n- [def456] 新增项目偏好隔离。",
+            "operation": "research"
+          },
+          {
+            "id": "sub_2",
+            "title": "生成并发布中文变更日志 release.md",
+            "description": "基于 sub_1 获取的事实，使用 editor 工具中的 changelog 操作撰写两条简洁的中文发布说明（保留 abc123 和 def456），直接写入文件 'release.md'，确保总行数不超过 6 行。",
+            "importance": 8,
+            "required_skills": [
+              "writing"
+            ],
+            "depends_on": [
+              "sub_1"
+            ],
+            "estimated_tokens": 1000,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "- [abc123] 修复预算重复预留。\n- [def456] 新增项目偏好隔离。",
+            "operation": "changelog"
+          }
+        ],
+        "cost_used_usd": 0.0,
+        "leader_model": "qwen3.5:4b",
+        "state": "delivered",
+        "placeholder_map": {},
+        "reviews": [
+          {
+            "subtask_id": "sub_1",
+            "quality_score": 8.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "任务已成功读取文件内容并提取关键信息",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "72fa7a1f8a1745a688b81f9c69843b07"
+          },
+          {
+            "subtask_id": "sub_2",
+            "quality_score": 8.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "任务已完成，但发布说明未直接写入 release.md 文件导致完整性不足",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "6d13b9d7a25544fc9d3401e78e6b58be"
+          }
+        ],
+        "stats": {
+          "sub_1": {
+            "attempt": "72fa7a1f8a1745a688b81f9c69843b07",
+            "tokens_used": 1093.0,
+            "elapsed_s": 7.18,
+            "cost_usd": 0.0
+          },
+          "sub_2": {
+            "attempt": "6d13b9d7a25544fc9d3401e78e6b58be",
+            "tokens_used": 1304.0,
+            "elapsed_s": 8.27,
+            "cost_usd": 0.0
+          }
+        },
+        "output": "- [abc123] 修复预算重复预留。\n- [def456] 新增项目偏好隔离。\n\n已核验文件：/private/tmp/oat-init-final/real/automatic/home/data/onboarding/runs/e7bfe25903d9/release.md",
+        "task_budget": 0.25,
+        "workspace": "/private/tmp/oat-init-final/real/automatic/home/data/onboarding/runs/e7bfe25903d9",
+        "draft": "release.md",
+        "project": "onboarding:/private/tmp/oat-init-final/real/automatic/home/data/onboarding/runs/e7bfe25903d9",
+        "artifacts": {
+          "release.md": "90cf99e698da1b92e95f7f9a"
+        },
+        "generation": 0,
+        "goal": {
+          "version": 1,
+          "contract": {
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "value": "def456"
+              },
+              {
+                "kind": "max_lines",
+                "value": 6
+              }
+            ],
+            "criteria": [
+              "草稿保留 abc123 和 def456 两个提交号。",
+              "仅依据 facts.txt 的两条事实写中文发布说明。"
+            ],
+            "required_inputs": {}
+          },
+          "max_rounds": 2,
+          "max_calls": 40,
+          "remaining_seconds": 538.2952950000763,
+          "deadline": null,
+          "calls": 11,
+          "tokens": 6309,
+          "round": 1,
+          "phase": "delivered",
+          "history": [
+            {
+              "round": 1,
+              "checks": [
+                {
+                  "kind": "contains",
+                  "value": "abc123",
+                  "passed": true
+                },
+                {
+                  "kind": "contains",
+                  "value": "def456",
+                  "passed": true
+                },
+                {
+                  "kind": "max_lines",
+                  "value": 6,
+                  "passed": true
+                }
+              ],
+              "artifact": {
+                "path": "/private/tmp/oat-init-final/real/automatic/home/data/onboarding/runs/e7bfe25903d9/release.md",
+                "digest": "90cf99e698da1b92e95f7f9a",
+                "bytes": 77
+              },
+              "model_assessment": {
+                "passed": true,
+                "unmet": [],
+                "evidence": [
+                  "- [abc123] 修复预算重复预留。\n- [def456] 新增项目偏好隔离。",
+                  "交付内容完全基于 tool_observations 中 facts.txt 读取的两条事实：'abc123: 修复预算预留。'和'def456: 新增项目偏好隔离。'"
+                ],
+                "question": "",
+                "criteria": {
+                  "c0": "草稿保留 abc123 和 def456 两个提交号。",
+                  "c1": "仅依据 facts.txt 的两条事实写中文发布说明。"
+                },
+                "results": {
+                  "c0": {
+                    "passed": true,
+                    "evidence": "- [abc123] 修复预算重复预留。\n- [def456] 新增项目偏好隔离。"
+                  },
+                  "c1": {
+                    "passed": true,
+                    "evidence": "交付内容完全基于 tool_observations 中 facts.txt 读取的两条事实：'abc123: 修复预算预留。'和'def456: 新增项目偏好隔离。'"
+                  }
+                }
+              },
+              "passed": true,
+              "unmet": [],
+              "question": "",
+              "output_digest": "90cf99e698da1b92e95f7f9a",
+              "draft": "release.md"
+            }
+          ],
+          "question": "",
+          "answers": [],
+          "inputs": {},
+          "tools": {
+            "sub_2": {
+              "attempt": "6d13b9d7a25544fc9d3401e78e6b58be",
+              "path": "release.md",
+              "digest": "90cf99e698da1b92e95f7f9a",
+              "status": "committed"
+            }
+          },
+          "reason": "",
+          "original_draft": "release.md",
+          "sources": {
+            "67a0b1465b3f3a34a39c1a7c": {
+              "subtask": "sub_1",
+              "kind": "tool",
+              "name": "read_file",
+              "args": {
+                "path": "facts.txt"
+              },
+              "result": "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。\n"
+            }
+          }
+        }
+      },
+      "draft": "- [abc123] 修复预算重复预留。\n- [def456] 新增项目偏好隔离。",
+      "sha256": "5cf2369eef11f3c9e5292a382ba6e10fe4e09c105dfaa5bfed8cc5c7a64c82a6",
+      "repeat_no_new_calls": true
+    },
+    {
+      "scenario": "interrupt-resume",
+      "commands": [
+        {
+          "command": [
+            "/tmp/oat-init-final/fresh/bin/python",
+            "-m",
+            "src.cli.main",
+            "init",
+            "--yes"
+          ],
+          "exit": 130,
+          "seconds": 12.27,
+          "log": "[1/4] 环境：Python 3.11.5 · Darwin arm64 · 数据目录 /private/tmp/oat-init-final/real/interrupt-resume/home\n[2/4] 发现本机模型服务（只检查已知回环端口）…\n  1. ollama http://127.0.0.1:11434 · gemma4:e2b, qwen3.5:4b\n推荐 Leader：qwen3.5:4b · 此部署有真实示例交付记录，本机仍需验证\n先用一个模型承担 Leader、资料读取、写作与编辑角色，减少内存占用和模型切换\n团队：Leader=qwen3.5:4b；1 个模型；assistant / researcher / writer / editor 等角色。\n[3/4] 检查模型连接并验证真实生成…\n  qwen3.5:4b: OK · Requested checks passed; task quality not measured\n[4/4] 运行真实示例：读取材料 → 生成文件 → 验收。最多 2 轮、40 次调用、10 分钟。\n\n[Privacy] Scanning for sensitive information...\nNo sensitive information detected\n\n[Analysis] Leader is analyzing the task...\n\n[Planning] Decomposing into subtasks...\n初始化验证已中断，配置和检查点已保留。再次运行 ouragentteams init 继续。\n",
+          "interrupted": true
+        },
+        {
+          "command": [
+            "/tmp/oat-init-final/fresh/bin/python",
+            "-m",
+            "src.cli.main",
+            "init",
+            "--yes"
+          ],
+          "exit": 0,
+          "seconds": 59.51,
+          "log": "[1/4] 环境：Python 3.11.5 · Darwin arm64 · 数据目录 /private/tmp/oat-init-final/real/interrupt-resume/home\n[2/4] 继续现有团队：Leader=qwen3.5:4b；保留已有配置。\n[3/4] 检查模型连接并验证真实生成…\n  qwen3.5:4b: OK · Requested checks passed; task quality not measured\n[4/4] 运行真实示例：读取材料 → 生成文件 → 验收。最多 2 轮、40 次调用、10 分钟。\n\n[Privacy] Scanning for sensitive information...\nNo sensitive information detected\n\n[Analysis] Leader is analyzing the task...\n\n[Planning] Decomposing into subtasks...\n\nAnalysis: 任务需要从 facts.txt 读取事实并编写中文发布说明到 \nrelease.md，必须严格基于材料内容且包含特定提交号，因此核心是阅读文件和撰写草稿。\nDecomposed into 2 subtasks\nTask Plan\n├── ... [1] 读取输入文件获取事实  ->  qwen3.5:4b  (importance: 9)\n└── ... [2] 生成发布说明草稿并发布文件  ->  qwen3.5:4b  (importance: 8)\n\n[Executing] Running subtasks...\n纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。\n  >>> sub_1 -> qwen3.5:4b\n  OK  sub_1 (qwen3.5:4b) — 1070 tokens, $0.0000, 7.8s\n阶段：评审 · sub_1\n  [Review] sub_1: score 9.0 PASS\n首次运行：尚无已发布能力快照，仅按角色与显式文件授权执行；质量尚未验证。\n  >>> sub_2 -> qwen3.5:4b\n  OK  sub_2 (qwen3.5:4b) — 1255 tokens, $0.0000, 8.4s\n阶段：评审 · sub_2\n  [Review] sub_2: score 9.0 PASS\n\n[Reviewing] Leader is reviewing results...\n\n[Integrating] Merging final output...\n\n\n目标验收 · 第 1 轮 · 通过\n初始化完成：你的团队已成功交付并通过验收。\n示例文件：/private/tmp/oat-init-final/real/interrupt-resume/home/data/onboarding/runs/d170583e61bf/release.md\n## Release Notes\n\n- **abc123**: 修复预算重复预留。\n- **def456**: 新增项目偏好隔离。\n验收记录：/private/tmp/oat-init-final/real/interrupt-resume/home/data/onboarding/state.json；这次示例不代表所有任务能力，也不会发布能力分数。\n下一步：ouragentteams chat，或 ouragentteams ask \"你的任务\"\n",
+          "interrupted": false
+        },
+        {
+          "command": [
+            "/tmp/oat-init-final/fresh/bin/python",
+            "-m",
+            "src.cli.main",
+            "init",
+            "--yes"
+          ],
+          "exit": 0,
+          "seconds": 1.02,
+          "log": "[1/4] 环境：Python 3.11.5 · Darwin arm64 · 数据目录 /private/tmp/oat-init-final/real/interrupt-resume/home\n[2/4] 继续现有团队：Leader=qwen3.5:4b；保留已有配置。\n[3/4] 检查模型连接（已有交付记录，不重复生成）…\n  qwen3.5:4b: OK · Requested checks passed; task quality not measured\n[4/4] 已核验上次成功交付：/private/tmp/oat-init-final/real/interrupt-resume/home/data/onboarding/runs/d170583e61bf/release.md（内容与凭据匹配）。\n开始自己的任务：ouragentteams chat；重新实测：ouragentteams init --recheck\n",
+          "interrupted": false
+        }
+      ],
+      "state": {
+        "checks": [
+          {
+            "model": "qwen3.5:4b",
+            "status": "ok",
+            "inference_measured": false,
+            "hint": "Requested checks passed; task quality not measured",
+            "roles": [
+              "leader",
+              "worker",
+              "eval-author/judge eligible"
+            ]
+          }
+        ],
+        "environment": {
+          "python": "3.11.5",
+          "platform": "Darwin",
+          "architecture": "arm64",
+          "home": "/private/tmp/oat-init-final/real/interrupt-resume/home",
+          "ollama_cli": true,
+          "storage_writable": true
+        },
+        "session": "sess_20261206_204304_dac03e",
+        "workspace": "/private/tmp/oat-init-final/real/interrupt-resume/home/data/onboarding/runs/d170583e61bf",
+        "fingerprint": "14e02d61c41cd2dd1a21deb4",
+        "status": "ready",
+        "reason": "",
+        "artifact": {
+          "path": "/private/tmp/oat-init-final/real/interrupt-resume/home/data/onboarding/runs/d170583e61bf/release.md",
+          "digest": "5c4cc48a91ef436d32d1fff7",
+          "bytes": 101
+        },
+        "calls": 13
+      },
+      "snapshot": {
+        "session_id": "sess_20261206_204304_dac03e",
+        "original_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "sanitized_task": "读取 facts.txt，将两条简洁中文发布说明保存到 release.md，保留对应提交号，只使用材料中的事实。",
+        "subtasks": [
+          {
+            "id": "sub_1",
+            "title": "读取输入文件获取事实",
+            "description": "使用 research 工具中的 read_file 操作读取 facts.txt，提取其中关于 abc123 和 def456 的两条中文事实内容。",
+            "importance": 9,
+            "required_skills": [
+              "reading"
+            ],
+            "depends_on": [],
+            "estimated_tokens": 800,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "## Release Notes\n\n- **abc123**: 修复预算重复预留。\n- **def456**: 新增项目偏好隔离。",
+            "operation": "research"
+          },
+          {
+            "id": "sub_2",
+            "title": "生成发布说明草稿并发布文件",
+            "description": "基于 sub_1 读取的事实，使用 editor 工具中的 changelog 操作编写包含 abc123 和 def456 的中文发布说明并保存至 release.md。",
+            "importance": 8,
+            "required_skills": [
+              "writing"
+            ],
+            "depends_on": [
+              "sub_1"
+            ],
+            "estimated_tokens": 1000,
+            "assigned_model": "qwen3.5:4b",
+            "status": "completed",
+            "result": "已保存包含 abc123 和 def456 的中文发布说明至 release.md",
+            "operation": "changelog"
+          }
+        ],
+        "cost_used_usd": 0.0,
+        "leader_model": "qwen3.5:4b",
+        "state": "delivered",
+        "placeholder_map": {},
+        "reviews": [
+          {
+            "subtask_id": "sub_1",
+            "quality_score": 9.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "任务成功提取了指定 ID 的两条中文事实内容且格式清晰",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "1f0629f7741a4318b5cca4bee0d34795"
+          },
+          {
+            "subtask_id": "sub_2",
+            "quality_score": 9.0,
+            "passed": true,
+            "issues": [],
+            "suggestions": "",
+            "summary": "任务已成功完成，发布说明内容准确且符合格式要求",
+            "raw": "",
+            "valid": true,
+            "attempt_id": "14a19e6b7f8840fbb74f6dfa9d139391"
+          }
+        ],
+        "stats": {
+          "sub_1": {
+            "attempt": "1f0629f7741a4318b5cca4bee0d34795",
+            "tokens_used": 1070.0,
+            "elapsed_s": 7.79,
+            "cost_usd": 0.0
+          },
+          "sub_2": {
+            "attempt": "14a19e6b7f8840fbb74f6dfa9d139391",
+            "tokens_used": 1255.0,
+            "elapsed_s": 8.37,
+            "cost_usd": 0.0
+          }
+        },
+        "output": "## Release Notes\n\n- **abc123**: 修复预算重复预留。\n- **def456**: 新增项目偏好隔离。\n\n已核验文件：/private/tmp/oat-init-final/real/interrupt-resume/home/data/onboarding/runs/d170583e61bf/release.md",
+        "task_budget": 0.25,
+        "workspace": "/private/tmp/oat-init-final/real/interrupt-resume/home/data/onboarding/runs/d170583e61bf",
+        "draft": "release.md",
+        "project": "onboarding:/private/tmp/oat-init-final/real/interrupt-resume/home/data/onboarding/runs/d170583e61bf",
+        "artifacts": {
+          "release.md": "5c4cc48a91ef436d32d1fff7"
+        },
+        "generation": 0,
+        "goal": {
+          "version": 1,
+          "contract": {
+            "checks": [
+              {
+                "kind": "contains",
+                "value": "abc123"
+              },
+              {
+                "kind": "contains",
+                "value": "def456"
+              },
+              {
+                "kind": "max_lines",
+                "value": 6
+              }
+            ],
+            "criteria": [
+              "草稿保留 abc123 和 def456 两个提交号。",
+              "仅依据 facts.txt 的两条事实写中文发布说明。"
+            ],
+            "required_inputs": {}
+          },
+          "max_rounds": 2,
+          "max_calls": 40,
+          "remaining_seconds": 539.1709516048431,
+          "deadline": null,
+          "calls": 13,
+          "tokens": 6694,
+          "round": 1,
+          "phase": "delivered",
+          "history": [
+            {
+              "round": 1,
+              "checks": [
+                {
+                  "kind": "contains",
+                  "value": "abc123",
+                  "passed": true
+                },
+                {
+                  "kind": "contains",
+                  "value": "def456",
+                  "passed": true
+                },
+                {
+                  "kind": "max_lines",
+                  "value": 6,
+                  "passed": true
+                }
+              ],
+              "artifact": {
+                "path": "/private/tmp/oat-init-final/real/interrupt-resume/home/data/onboarding/runs/d170583e61bf/release.md",
+                "digest": "5c4cc48a91ef436d32d1fff7",
+                "bytes": 101
+              },
+              "model_assessment": {
+                "passed": true,
+                "unmet": [],
+                "evidence": [
+                  "- **abc123**: 修复预算重复预留。\n- **def456**: 新增项目偏好隔离。",
+                  "输出内容仅包含 facts.txt 中提供的两条事实（'abc123: 修复预算重复预留。'和'def456: 新增项目偏好隔离。'），并转换为中文发布说明格式，未添加额外信息或虚构细节。"
+                ],
+                "question": "",
+                "criteria": {
+                  "c0": "草稿保留 abc123 和 def456 两个提交号。",
+                  "c1": "仅依据 facts.txt 的两条事实写中文发布说明。"
+                },
+                "results": {
+                  "c0": {
+                    "passed": true,
+                    "evidence": "- **abc123**: 修复预算重复预留。\n- **def456**: 新增项目偏好隔离。"
+                  },
+                  "c1": {
+                    "passed": true,
+                    "evidence": "输出内容仅包含 facts.txt 中提供的两条事实（'abc123: 修复预算重复预留。'和'def456: 新增项目偏好隔离。'），并转换为中文发布说明格式，未添加额外信息或虚构细节。"
+                  }
+                }
+              },
+              "passed": true,
+              "unmet": [],
+              "question": "",
+              "output_digest": "5c4cc48a91ef436d32d1fff7",
+              "draft": "release.md"
+            }
+          ],
+          "question": "",
+          "answers": [],
+          "inputs": {},
+          "tools": {
+            "sub_2": {
+              "attempt": "14a19e6b7f8840fbb74f6dfa9d139391",
+              "path": "release.md",
+              "digest": "5c4cc48a91ef436d32d1fff7",
+              "status": "committed"
+            }
+          },
+          "reason": "",
+          "original_draft": "release.md",
+          "sources": {
+            "67a0b1465b3f3a34a39c1a7c": {
+              "subtask": "sub_1",
+              "kind": "tool",
+              "name": "read_file",
+              "args": {
+                "path": "facts.txt"
+              },
+              "result": "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。\n"
+            }
+          }
+        }
+      },
+      "draft": "## Release Notes\n\n- **abc123**: 修复预算重复预留。\n- **def456**: 新增项目偏好隔离。",
+      "sha256": "91da854dae517d94f0ae9341dc66012aee71c3828375bee3f98e6f3bd0755327",
+      "repeat_no_new_calls": true
+    }
+  ],
+  "final_wheel": {
+    "note": "Fresh venv initially installed with dependency resolution; final rebuilt wheel reinstalled in that venv. Final init ran outside checkout using a new empty home.",
+    "state": {
+      "checks": [
+        {
+          "model": "qwen3.5:4b",
+          "status": "ok",
+          "inference_measured": false,
+          "hint": "Requested checks passed; task quality not measured",
+          "roles": [
+            "leader",
+            "worker",
+            "eval-author/judge eligible"
+          ]
+        }
+      ],
+      "environment": {
+        "python": "3.11.5",
+        "platform": "Darwin",
+        "architecture": "arm64",
+        "home": "/tmp/oat-init-final/final-home",
+        "ollama_cli": true,
+        "storage_writable": true
+      },
+      "session": "sess_20261206_204642_66c289",
+      "workspace": "/tmp/oat-init-final/final-home/data/onboarding/runs/4187fe611b0b",
+      "fingerprint": "14e02d61c41cd2dd1a21deb4",
+      "status": "ready",
+      "reason": "",
+      "artifact": {
+        "path": "/private/tmp/oat-init-final/final-home/data/onboarding/runs/4187fe611b0b/release.md",
+        "digest": "8dc9d6b94d8e5471e418dd6b",
+        "bytes": 94
+      },
+      "calls": 11
+    },
+    "init_log": "[1/4] 环境：Python 3.11.5 · Darwin arm64 · 数据目录 /tmp/oat-init-final/final-home\n[2/4] 发现本机模型服务（只检查已知回环端口）…\n  1. ollama http://127.0.0.1:11434 · gemma4:e2b, qwen3.5:4b\n推荐 Leader：qwen3.5:4b · 此部署有真实示例交付记录，本机仍需验证\n先用一个模型承担 Leader、资料读取、写作与编辑角色，减少内存占用和模型切换\n团队：Leader=qwen3.5:4b；1 个模型；assistant / researcher / writer / editor 等角色。\n[3/4] 检查模型连接并验证真实生成…\n  qwen3.5:4b: OK · Requested checks passed; task quality not measured\n[4/4] 运行真实示例：读取材料 → 生成文件 → 验收。最多 2 轮、40 次调用、10 分钟。\n\n[Privacy] Scanning for sensitive information...\nNo sensitive information detected\n\n[Analysis] Leader is analyzing the task...\n\n[Planning] Decomposing into subtasks...\n\nAnalysis: 任务需要从 facts.txt 读取两条事实并编写中文发布说明到 \nrelease.md，需严格基于材料内容且不超过六行，因此先通过 research \n工具获取文件内容，再调用 changelog 生成最终草稿。\nDecomposed into 2 subtasks\nTask Plan\n├── ... [1] 读取 facts.txt 事实信息  ->  qwen3.5:4b  (importance: 10)\n└── ... [2] 生成中文发布说明草稿并保存至 release.md  ->  qwen3.5:4b  \n    (importance: 9)\n\n[Executing] Running subtasks...\n纯文本降级：当前部署版本尚未评测，本次结果不视为经验证的可靠交付。\n  >>> sub_1 -> qwen3.5:4b\n  OK  sub_1 (qwen3.5:4b) — 1057 tokens, $0.0000, 6.7s\n阶段：评审 · sub_1\n  [Review] sub_1: score 8.0 PASS\n首次运行：尚无已发布能力快照，仅按角色与显式文件授权执行；质量尚未验证。\n  >>> sub_2 -> qwen3.5:4b\n  OK  sub_2 (qwen3.5:4b) — 1290 tokens, $0.0000, 8.8s\n阶段：评审 · sub_2\n  [Review] sub_2: score 8.0 PASS\n\n[Reviewing] Leader is reviewing results...\n\n[Integrating] Merging final output...\n\n\n目标验收 · 第 1 轮 · 通过\n初始化完成：你的团队已成功交付并通过验收。\n示例文件：/private/tmp/oat-init-final/final-home/data/onboarding/runs/4187fe611b0b/release.md\n## Release Notes\n- [abc123] 修复预算重复预留。\n- [def456] 新增项目偏好隔离。\n验收记录：/tmp/oat-init-final/final-home/data/onboarding/state.json；这次示例不代表所有任务能力，也不会发布能力分数。\n下一步：ouragentteams chat，或 ouragentteams ask \"你的任务\"\n",
+    "repeat_log": "[1/4] 环境：Python 3.11.5 · Darwin arm64 · 数据目录 /tmp/oat-init-final/final-home\n[2/4] 继续现有团队：Leader=qwen3.5:4b；保留已有配置。\n[3/4] 检查模型连接（已有交付记录，不重复生成）…\n  qwen3.5:4b: OK · Requested checks passed; task quality not measured\n[4/4] 已核验上次成功交付：/private/tmp/oat-init-final/final-home/data/onboarding/runs/4187fe611b0b/release.md（内容与凭据匹配）。\n开始自己的任务：ouragentteams chat；重新实测：ouragentteams init --recheck\n"
+  },
+  "interactive": {
+    "status": "ready",
+    "accepted_defaults": 2,
+    "state": {
+      "checks": [
+        {
+          "model": "qwen3.5:4b",
+          "status": "ok",
+          "inference_measured": true,
+          "hint": "Requested checks passed; task quality not measured",
+          "roles": [
+            "leader",
+            "worker",
+            "eval-author/judge eligible"
+          ]
+        }
+      ],
+      "environment": {
+        "python": "3.11.5",
+        "platform": "Darwin",
+        "architecture": "arm64",
+        "home": "/tmp/oat-init-release/interactive-home",
+        "ollama_cli": true,
+        "storage_writable": true
+      },
+      "session": "sess_20261206_203758_3c5f5e",
+      "workspace": "/tmp/oat-init-release/interactive-home/data/onboarding/runs/23770393e2ef",
+      "fingerprint": "7452988d7f427d3804ac07d3",
+      "status": "ready",
+      "reason": "",
+      "artifact": {
+        "path": "/private/tmp/oat-init-release/interactive-home/data/onboarding/runs/23770393e2ef/release.md",
+        "digest": "0de45439dae68b4e65872925",
+        "bytes": 92
+      },
+      "calls": 9
+    }
+  },
+  "local_docker": "daemon_unavailable"
+}

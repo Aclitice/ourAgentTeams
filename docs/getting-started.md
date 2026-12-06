@@ -3,36 +3,47 @@
 当前是功能分支的可用开发版本，面向每个用户独立安装、独立保存数据。不是多用户托管服务。
 不包含模型权重；先启动你选用的模型服务器。Python 3.11+；首次安装依赖需要网络。
 
-## 从安装到第一个任务
+## 安装后只需 init
+
+准备 Python 3.11+ 和运行中的模型服务。本机示例使用 Ollama；先用 `ollama list` 查看已安装模型。
+没有模型时手动运行 `ollama pull qwen3.5:4b`。项目不静默安装模型服务或下载大体积权重。
+
+0.3.0 发布后：
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"
-export OURAGENTTEAMS_HOME="$HOME/.ouragentteams"
-export OURAGENTTEAMS_LOCAL_ONLY=1
+pipx install 'ouragentteams>=0.3.0'
 ouragentteams init
-ouragentteams doctor --infer
-ouragentteams ask "用三句话介绍你能做的事"
 ```
 
-Ollama 用户先安装并启动 Ollama，用 `ollama list` 查看模型、`ollama pull 模型名` 下载你选择的模型。
-初始化会询问 provider、endpoint、本地/远端、Leader ID、其他 Worker ID。
-模型 ID 必须与服务端一致。选择一个模型也可以同时担任 Leader 和 Worker。
-注册数量不代表同时加载数量；小内存机器先用一个模型，避免反复换入模型导致超时。
+也可以在虚拟环境里使用 `python -m pip install 'ouragentteams>=0.3.0'`。
+发布前直接使用 `pipx install 'git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team'`。
+目前 PyPI 的旧版 0.1.0 不包含以下流程，不要忽略版本限制。
 
-自动化安装可以跳过交互（请替换为已安装的模型）：
+初始化按顺序完成四步：
 
-```bash
-ouragentteams init --yes --model qwen3.5:4b --worker gemma4:e2b --timeout 180
-ouragentteams doctor --infer --timeout 180
-ouragentteams config update-worker qwen3.5:4b --detect-revision
-ouragentteams config update-worker gemma4:e2b --detect-revision
-```
+1. 检查 Python、操作系统、数据目录权限，发现已知回环端口上的 Ollama 或 OpenAI 兼容服务。
+2. 列出服务中的模型，推荐单模型起步团队；已验证的 Qwen 型号优先，未知部署明确标注待验证。
+3. 检查连接、模型是否存在，并执行真实生成和 JSON 检查。
+4. 在自己的数据目录中创建样例材料，运行真实目标循环，生成文件并核验文件凭据和验收条件。
 
-`init` 只创建配置，不声称模型已可用；`doctor --infer` 才执行真实生成和 JSON 探测。
-`--timeout` 诊断参数仅作用于本次探测；任务超时由配置 `monitor.timeout_threshold_s` 决定。
-`--detect-revision` 将 Ollama 模型 digest 固定到部署记录；模型更新后再次检测并重新评测。
+成功后打印实际文件路径和验收记录，然后运行 `ouragentteams chat` 开始自己的任务。
+首次直接运行 `ouragentteams` 也会进入初始化。默认使用 `~/.ouragentteams`；可提前设置
+`OURAGENTTEAMS_HOME` 隔离团队。源码工作副本默认使用仓库自己的 config/data。
+
+中断后再次 `init` 会恢复原示例会话；等待澄清时可 `init --answer "补充信息"`。
+已成功时重新检查连接与文件，不再次生成；模型版本、角色配置、输入材料或文件变更会使旧验证不再适用。
+预算耗尽或被阻断不会自动重置预算。排除原因后用 `init --recheck` 明确新建尝试，旧文件保留。
+换模型用 `init --force --model MODEL`，旧 YAML 有备份，隐私和预算策略保留。
+
+自动化可用 `init --yes` 自动采纳发现和推荐；没有模型时仍明确失败，不偷偷下载。
+`init --configure-only --yes --model MODEL` 只生成配置，不表示就绪；适用于离线配置和 CI。
+已有配置再运行 `init` 会接着验证，而不是拒绝用户继续。
+`init --timeout 300` 会保存任务超时；`doctor --timeout` 只影响一次诊断。
+初始化示例最多 2 轮、40 次目标调用、10 分钟，远端示例任务预算上限为 0.25 USD 或更低的用户预算。
+连接诊断同样经过已有月度预算边界；以上上限不包含先行的短诊断请求。
+
+Ollama 发现会记录实际 digest，不再需要新用户另跑 detect-revision。再次 init 会重新观察实际 digest，变化时更新部署记录并重新验证；人工 revision 标签保留并绑定到 digest。
+软件版本和角色协议也进入首次验证指纹。兼容 API 无通用权重 digest，需主动维护 revision；重跑 init 可核验历史产物，但不能自动发现远端静默换权重。原能力分数不会自动继承。
 
 ### 实际文件交付
 
@@ -62,11 +73,11 @@ ouragentteams sessions list
 export OURAGENTTEAMS_HOME="$HOME/.ouragentteams-compatible"
 ouragentteams init --yes --provider openai-compatible \
   --base-url http://127.0.0.1:11434/v1 --model qwen3.5:4b --reasoning-effort none --timeout 180
-ouragentteams doctor --infer --timeout 180
 ```
 
 Ollama 的兼容接口默认可能开启思考，耗尽阶段输出额度后只返回空内容；上例明确设置 `--reasoning-effort none`，和原生接口的非思考模式对齐。不同服务/模型支持的值不同，不会对所有后端默认发送此参数。[Ollama 官方协议说明](https://docs.ollama.com/api/openai-compatibility)。该参数也进入部署指纹。
 
+`init --provider openai-compatible --base-url URL` 可选择其他本机服务；远端加 `--remote`。
 默认发送 JSON Schema `response_format`。不支持原生结构化输出的服务器可在初始化时加
 `--no-structured-output`，或 `config update-worker MODEL --no-structured-output`。
 这会使用提示词获取 JSON；现有响应解析和验收仍会拒绝无效结果，并不保证小模型能完成复杂任务。
@@ -124,7 +135,7 @@ Leader、Worker、Rubric Author、Judge、回放都通过 `src.models.gateway.ad
 - HTTP 401：检查 key_env；HTTP 404：检查路径；结构化输出失败：检查服务支持及模型输出。
 - 回环请求绕过系统代理；不跟随重定向，避免本地请求被转发至外部服务。
 - 安装版默认 `~/.ouragentteams`；源码版默认仓库目录。`OURAGENTTEAMS_HOME` 应在启动前设置。
-- 配置已存在时 init 拒绝覆盖。明确使用 `--force` 才备份旧 YAML 并更新模型配置；角色和用户数据保留。
+- 配置已存在时 init 继续验证。明确使用 `--force` 才备份旧 YAML 并更新模型配置；角色、用户数据和隐私预算策略保留。
 - 基础版使用正则隐私过滤，不能可靠识别人名等语义实体。`[privacy]` 扩展提供 Presidio，需另行安装其语言模型。
 - `[rag]` 是可选检索扩展，可能下载嵌入模型；基础版不需要它。`OURAGENTTEAMS_DISABLE_RAG=1` 可显式禁用。
 - `[cloud]` 仅 LiteLLM 需要；OpenAI 兼容 HTTP 接口无需此扩展。

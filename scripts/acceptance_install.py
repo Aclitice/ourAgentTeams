@@ -43,7 +43,7 @@ def main():
             if result.returncode:
                 raise RuntimeError(f"{provider} {words[0]} failed: see {case / 'commands.json'}")
             return result
-        run("init", "--yes", "--provider", provider, "--model", model, "--base-url", endpoint, "--timeout", "180",
+        run("init", "--configure-only", "--yes", "--provider", provider, "--model", model, "--base-url", endpoint, "--timeout", "180",
             *(["--reasoning-effort", "none"] if provider == "openai-compatible" else []))
         diagnostic = json.loads(run("doctor", "--infer", "--timeout", "180", "--json").stdout)
         assert diagnostic["ok"] and diagnostic["models"][0]["inference_measured"]

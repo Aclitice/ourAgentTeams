@@ -34,7 +34,7 @@ def home(tmp_path, monkeypatch):
 
 def test_init_single_model_idempotence_backup_and_team(home):
     cli = CliRunner()
-    args = ['init', '--yes', '--model', 'mine', '--worker', 'writer']
+    args = ['init', '--configure-only', '--yes', '--model', 'mine', '--worker', 'writer']
     result = cli.invoke(app, args)
     assert result.exit_code == 0, result.output
     path = home / 'config/config.yaml'
@@ -45,13 +45,13 @@ def test_init_single_model_idempotence_backup_and_team(home):
     assert (home / 'config/agents.json').is_file()
     assert cli.invoke(app, args).exit_code == 1
     assert path.read_bytes() == original
-    assert cli.invoke(app, ['init', '--yes', '--model', 'new', '--force']).exit_code == 0
+    assert cli.invoke(app, ['init', '--configure-only', '--yes', '--model', 'new', '--force']).exit_code == 0
     assert next(path.parent.glob('*.bak.yaml')).read_bytes() == original
 
 
 def test_interactive_init_discovers_installed_models(home, monkeypatch):
-    monkeypatch.setattr(OllamaWorker, 'list_models', AsyncMock(return_value=['small:1b']))
-    result = CliRunner().invoke(app, ['init'], input='\n\nn\nsmall:1b\n\n')
+    monkeypatch.setattr('src.cli.setup_flow.discover_service', AsyncMock(return_value={'status':'ok', 'models':[{'model':'small:1b'}]}))
+    result = CliRunner().invoke(app, ['init', '--configure-only', '--provider', 'ollama'], input='small:1b\n')
     assert result.exit_code == 0, result.output
     assert 'small:1b' in result.output
     assert load_config(home / 'config/config.yaml').leader.model == 'small:1b'
@@ -64,7 +64,7 @@ def test_interactive_init_discovers_installed_models(home, monkeypatch):
     ['--base-url', 'http://localhost:11434?token=secret'],
 ])
 def test_invalid_init_never_writes_config(home, args):
-    result = CliRunner().invoke(app, ['init', '--yes', '--model', 'x', *args])
+    result = CliRunner().invoke(app, ['init', '--configure-only', '--yes', '--model', 'x', *args])
     assert result.exit_code != 0
     assert not (home / 'config/config.yaml').exists()
     assert 'secret' not in result.output
@@ -205,7 +205,7 @@ def test_remote_diagnostic_never_generates_without_infer(home, monkeypatch):
 
 def test_key_environment_reference_roundtrips_without_value(home, monkeypatch):
     monkeypatch.setenv('MY_TEST_KEY', 'private-test-value')
-    result = CliRunner().invoke(app, ['init', '--yes', '--model', 'api', '--provider', 'openai-compatible',
+    result = CliRunner().invoke(app, ['init', '--configure-only', '--yes', '--model', 'api', '--provider', 'openai-compatible',
         '--base-url', 'https://api.example/v1', '--remote', '--key-env', 'MY_TEST_KEY', '--price-input', '1', '--price-output', '2'])
     assert result.exit_code == 0, result.output
     path = home / 'config/config.yaml'
@@ -242,7 +242,7 @@ def test_cloud_health_check_never_generates(home, monkeypatch):
 
 def test_update_endpoint_and_select_registered_leader(home, monkeypatch):
     cli = CliRunner()
-    assert cli.invoke(app, ['init', '--yes', '--model', 'mine']).exit_code == 0
+    assert cli.invoke(app, ['init', '--configure-only', '--yes', '--model', 'mine']).exit_code == 0
     monkeypatch.setattr('src.cli.main.load_config', lambda: load_config(home / 'config/config.yaml'))
     result = cli.invoke(app, ['config', 'update-worker', 'mine', '--provider', 'openai-compatible', '--base-url', 'http://localhost:8000/v1'])
     assert result.exit_code == 0, result.output
@@ -267,13 +267,13 @@ def test_structured_schema_counts_toward_cloud_context(home, monkeypatch):
 
 def test_force_init_preserves_privacy_and_budget_policy(home):
     cli = CliRunner()
-    assert cli.invoke(app, ['init', '--yes', '--model', 'old']).exit_code == 0
+    assert cli.invoke(app, ['init', '--configure-only', '--yes', '--model', 'old']).exit_code == 0
     path = home / 'config/config.yaml'
     cfg = load_config(path)
     cfg.privacy.mode = 'strict'
     cfg.cost.monthly_budget_usd = 3
     save_config(cfg, path)
-    assert cli.invoke(app, ['init', '--yes', '--model', 'new', '--force']).exit_code == 0
+    assert cli.invoke(app, ['init', '--configure-only', '--yes', '--model', 'new', '--force']).exit_code == 0
     updated = load_config(path)
     assert updated.privacy.mode == 'strict' and updated.cost.monthly_budget_usd == 3
 
@@ -298,7 +298,7 @@ def test_invalid_dependency_gets_one_repair_and_still_fails_closed():
 
 def test_cannot_remove_current_leader_and_break_configuration(home, monkeypatch):
     cli = CliRunner()
-    assert cli.invoke(app, ['init', '--yes', '--model', 'mine']).exit_code == 0
+    assert cli.invoke(app, ['init', '--configure-only', '--yes', '--model', 'mine']).exit_code == 0
     path = home / 'config/config.yaml'
     original = path.read_bytes()
     monkeypatch.setattr('src.cli.main.load_config', lambda: load_config(path))

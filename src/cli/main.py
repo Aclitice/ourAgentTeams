@@ -57,8 +57,12 @@ app.add_typer(sessions_app, name="sessions")
 
 
 @app.callback(invoke_without_command=True)
-def _default_command(ctx: typer.Context) -> None:
+def _default_command(ctx: typer.Context, version: bool = typer.Option(False, "--version", is_eager=True, help="Show installed version")) -> None:
     """With no subcommand, open dual-mode interactive session (Single + Team)."""
+    if version:
+        from importlib.metadata import version as installed_version
+        typer.echo(installed_version("ouragentteams"))
+        raise typer.Exit(0)
     if ctx.invoked_subcommand is None:
         if not sys.stdin.isatty():
             console.print(
@@ -66,6 +70,10 @@ def _default_command(ctx: typer.Context) -> None:
                 "或 [bold]ouragentteams --help[/bold][/yellow]"
             )
             raise typer.Exit(1)
+        from src import config as configuration
+        if not (configuration.CONFIG_DIR / "config.yaml").exists():
+            from typer.main import get_command
+            ctx.invoke(get_command(app).commands["init"])
         from src.cli.interactive import run_interactive
 
         run_interactive()

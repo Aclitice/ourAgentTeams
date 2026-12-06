@@ -1,6 +1,6 @@
 # ourAgentTeams
 
-**0.2** · [个人助理、Worker 横评与上线验收指南](docs/evidence-release.md) · 新命令：`ouragentteams eval --help`
+**0.3** · [个人助理、Worker 横评与上线验收指南](docs/evidence-release.md) · 新命令：`ouragentteams eval --help`
 
 My blog : [https://aclitice.com](https://aclitice.com)
 
@@ -48,26 +48,30 @@ My blog : [https://aclitice.com](https://aclitice.com)
 
 ## 安装并建立自己的团队
 
-需要 Python 3.11+ 和运行中的模型服务。一个模型就能开始，不要求下载固定型号。
-以下安装开发分支，尚未作为稳定版发布：
+Python 3.11+。先启动本机模型服务；例如安装 [Ollama](https://ollama.com/download)，
+运行 `ollama pull qwen3.5:4b` 下载已验证过示例任务的模型。模型权重不会随 Python 包下载。
+
+目标发行版为 0.3.0。发布可用后使用：
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"
-export OURAGENTTEAMS_LOCAL_ONLY=1
+pipx install 'ouragentteams>=0.3.0'
 ouragentteams init
-ouragentteams doctor --infer
-ouragentteams ask "用三句话介绍你能做的事"
 ```
 
-`init` 会列出服务中的模型，选择 Leader 并添加 Worker；不会下载模型或默默覆盖配置。
-安装版默认保存到 `~/.ouragentteams`，设置 `OURAGENTTEAMS_HOME` 可隔离不同团队。
-源码开发用 `pip install -e .`，建议另设 `OURAGENTTEAMS_HOME` 避免修改仓库示例配置。
-Windows 使用 `.venv\Scripts\Activate.ps1` 激活，环境变量写作 `$env:NAME="value"`。
+也可以在虚拟环境中 `python -m pip install 'ouragentteams>=0.3.0'`。
+若该版本尚未上传，以上版本限制会明确失败，不会误装缺少新流程的 0.1.0；开发分支现在可直接安装：
 
-基础安装不包含模型权重、LiteLLM、Chroma、Presidio，日常本地任务无需安装这些扩展。
-见[新用户安装、模型接入与第一个文件任务](docs/getting-started.md)，以及[目标循环、验收与恢复](docs/goal-execution.md)。
+```bash
+pipx install 'git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team'
+ouragentteams init
+```
+
+`init` 自动发现本机服务和模型，推荐单模型起步团队，检查真实生成，并实际读取材料、写出示例文件、验收。
+只有成功交付才显示初始化完成。默认推荐项确认即可，不需要手写配置或准备示例材料。
+中断后再次 `init` 继续原会话；已成功则检查文件和凭据，不重复生成。
+失败会保留原因和文件，`init --recheck` 明确开始新尝试。成功后直接 `ouragentteams chat`。
+
+[首次使用与模型接入](docs/getting-started.md) · [PyPI 发布步骤](docs/publishing.md)
 
 ---
 

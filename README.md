@@ -1,6 +1,6 @@
 # ourAgentTeams
 
-**0.2** · [Worker evaluation, evidence routing and release guide (Chinese)](docs/evidence-release.md). Start with `ouragentteams eval --help`.
+**0.3** · [Worker evaluation, evidence routing and release guide (Chinese)](docs/evidence-release.md). Start with `ouragentteams eval --help`.
 
 My blog : [https://aclitice.com](https://aclitice.com)
 
@@ -49,30 +49,31 @@ The orchestration runs on your machine. The **leader**, workers and evaluation r
 
 ## Install and initialize
 
-Python 3.11+ and a running model server are required. A single model is enough.
-Install this development branch in an isolated environment (not yet a stable release):
+Requires Python 3.11+ and a running model service. For example, install
+[Ollama](https://ollama.com/download), start it, then `ollama pull qwen3.5:4b`.
+Model weights are not bundled. The target package release is 0.3.0:
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"
-export OURAGENTTEAMS_LOCAL_ONLY=1
+```sh
+pipx install 'ouragentteams>=0.3.0'
 ouragentteams init
-ouragentteams doctor --infer
-ouragentteams ask "Introduce your team in three sentences"
 ```
 
-`init` discovers local model IDs and lets you choose a Leader and additional workers.
-It never downloads models or overwrites an existing configuration silently. Default installed
-state is `~/.ouragentteams`; set `OURAGENTTEAMS_HOME` before any command to isolate teams.
-For a source checkout: `pip install -e .`, then use a separate `OURAGENTTEAMS_HOME`.
-On Windows activate `.venv\Scripts\Activate.ps1` and set environment variables with `$env:NAME="value"`.
+Alternatively, use `python -m pip install 'ouragentteams>=0.3.0'` in a virtual environment.
+If that release is not yet on PyPI, the version constraint fails explicitly instead of installing the old flow.
+The feature branch can already be installed without cloning:
 
-The core install does not include model weights, LiteLLM, Chroma or Presidio. See
-[setup, model adapters, team roles and first file task](docs/getting-started.md) for
-non-interactive initialization, OpenAI-compatible servers, remote API credentials,
-optional extras and diagnostics. [Goal execution and resume](docs/goal-execution.md)
-describes bounded continuous work and acceptance.
+```sh
+pipx install 'git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team'
+ouragentteams init
+```
+
+`init` discovers local model services, recommends a starting team, verifies generation,
+and runs an actual file task with acceptance checks. It reports completion only after verified delivery.
+Repeat `init` after interruption to continue; a prior successful artifact is checked without regenerating it.
+Failed attempts retain their reason and files; `init --recheck` explicitly starts a new attempt.
+Then use `ouragentteams chat` for your own tasks.
+
+[Setup and model configuration](docs/getting-started.md) · [Publishing](docs/publishing.md)
 
 ---
 
