@@ -14,8 +14,9 @@ def main():
     if len(wheels) != 1:
         raise ValueError("Use a clean dist directory containing exactly one wheel")
     with tempfile.TemporaryDirectory(prefix="oat-package-") as tmp, socket.socket() as unavailable:
-        # Reserve an unused loopback port without listening. Connection refusal on
-        # Windows can take longer than one second, so allow time to classify it.
+        # Choose an unused loopback port. Release it immediately before probing:
+        # some kernels silently drop connections to bound non-listening sockets.
+        # Windows refusal can take over a second; allow time to classify it.
         unavailable.bind(("127.0.0.1", 0))
         endpoint = f"http://127.0.0.1:{unavailable.getsockname()[1]}"
         root = Path(tmp)
@@ -35,6 +36,7 @@ def main():
             result = run(args)
             if result.returncode:
                 raise RuntimeError(result.stdout + result.stderr)
+        unavailable.close()
         diagnostic = run([cli,"doctor","--json","--timeout","10"])
         assert diagnostic.returncode == 1 and json.loads(diagnostic.stdout)["models"][0]["status"] == "service_unreachable", (diagnostic.returncode, diagnostic.stdout, diagnostic.stderr)
         assert not (root / "home/data/onboarding/state.json").exists()  # Config-only is never readiness.

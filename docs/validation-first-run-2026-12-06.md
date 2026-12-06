@@ -36,7 +36,7 @@ python scripts/acceptance_init.py --python /path/to/fresh/bin/python --output /t
 
 ## 跨平台 CI 跟进
 
-首次提交 30a5f40 的 Linux/macOS 安装、回归、容器和秘密扫描通过。Windows 安装及 CLI 启动通过，但负向诊断断言失败；原冒烟脚本使用固定端口和 1 秒超时，未输出诊断内容。后续改为保留一个未监听的随机回环端口、10 秒诊断期限，并在失败时输出报告。仍严格要求 service_unreachable，没有将超时或其他错误当作通过。后续提交的 Windows CI 用于验证该调整。
+首次提交 30a5f40 的 Linux/macOS 安装、回归、容器和秘密扫描通过。Windows 安装及 CLI 启动通过，但负向诊断断言失败；原冒烟脚本使用固定端口和 1 秒超时，未输出诊断内容。后续改为保留一个未监听的随机回环端口、10 秒诊断期限，并在失败时输出报告。仍严格要求 service_unreachable，没有将超时或其他错误当作通过。后续 9fb476d 的 Windows CI 已通过；macOS 报告 discovery_timeout，说明绑定但未监听的端口不能跨平台模拟拒绝连接。随后改为在诊断前立即释放所选端口，继续严格验证 service_unreachable。
 
 ## 发布边界
 
