@@ -35,6 +35,18 @@ My blog : [https://aclitice.com](https://aclitice.com)
 
 ---
 
+## 本机图形工作台
+
+安装功能分支后运行：
+
+```bash
+ouragentteams web
+```
+
+浏览器中完成初始化、模型和队伍配置、任务提交、进度查看、澄清、暂停恢复与文件验收。刷新页面不会取消后台任务；沿用 CLI 的配置、会话、预算和质量门槛。只监听本机，不需要 npm 或前端构建。
+
+[图形工作台操作指南](docs/web-workbench.md) · 目前支持查看自动计划，拖拽编排尚未加入。
+
 ## 新用户从这里开始
 
 **[完整实操指南：安装 → 接入模型 → 组建队伍 → 交付第一个文件](docs/first-task.md)**
@@ -89,11 +101,11 @@ ouragentteams doctor
 
 ## 目前验证到哪里
 
-172 项离线回归通过；Linux/macOS/Windows 独立安装与容器 CI 已通过。本机 Ollama + qwen3.5:4b 已验证初始化、真实文件交付和中断恢复。Windows/Linux 的真实模型任务、付费云 API 尚未逐一实测。
+180 项离线回归通过；Linux/macOS/Windows 独立安装与容器 CI 已通过。本机 Ollama + qwen3.5:4b 已验证初始化、真实文件交付和中断恢复。Windows/Linux 的真实模型任务、付费云 API 尚未逐一实测。
 
 这是 Beta：连接成功不代表任意任务都可靠。单次示例验证不会发布模型能力分数；路由证据按项目、操作、部署版本区分，写入仍受工具授权和已发布质量门槛约束。
 
-[验收记录](docs/validation-first-run-2026-12-06.md) · [Worker 评测与证据发布](docs/evidence-release.md) · [目标循环与恢复](docs/goal-execution.md) · [PyPI 发布准备](docs/publishing.md)
+[验收记录](docs/validation-web-2026-12-06.md) · [Worker 评测与证据发布](docs/evidence-release.md) · [目标循环与恢复](docs/goal-execution.md) · [PyPI 发布准备](docs/publishing.md)
 
 ---
 

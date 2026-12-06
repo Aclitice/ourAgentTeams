@@ -36,6 +36,18 @@ The orchestration runs on your machine. The **leader**, workers and evaluation r
 
 ---
 
+## Local Web workbench
+
+After installing the feature branch, run:
+
+```sh
+ouragentteams web
+```
+
+Use the browser for guided setup, model/team configuration, task submission, progress, clarification, pause/resume, and verified file delivery. Refreshing the page does not cancel background work. The workbench shares the CLI's configuration, sessions, budgets, and quality gates. It binds only to loopback; no npm installation or frontend build is needed.
+
+[Web workbench guide (Chinese)](docs/web-workbench.md) · Automatic plans are visible; drag-and-drop editing is not included yet.
+
 ## Start here
 
 **[Step-by-step first task guide (Chinese): install → connect a model → build a team → deliver a file](docs/first-task.md)**
@@ -90,11 +102,11 @@ MODEL/URL above are placeholders. [Complete commands and role examples](docs/fir
 
 ## Validation and limits
 
-172 offline regression tests pass. Linux/macOS/Windows isolated installation and container CI pass. Local Ollama with qwen3.5:4b has completed initialization, real file delivery, and interruption recovery. Real model tasks on Windows/Linux and paid cloud APIs have not been individually verified.
+180 offline regression tests pass. Linux/macOS/Windows isolated installation and container CI pass. Local Ollama with qwen3.5:4b has completed initialization, real file delivery, and interruption recovery. Real model tasks on Windows/Linux and paid cloud APIs have not been individually verified.
 
 This is a beta: connectivity is not a guarantee of task quality. Setup samples do not publish capability scores. Routing evidence is scoped to project, operation, and deployment version; writes still require tool authorization and any published quality gates.
 
-[Validation record](docs/validation-first-run-2026-12-06.md) · [Worker evaluation and evidence](docs/evidence-release.md) · [Goal execution and recovery](docs/goal-execution.md) · [PyPI release preparation](docs/publishing.md)
+[Validation record](docs/validation-web-2026-12-06.md) · [Worker evaluation and evidence](docs/evidence-release.md) · [Goal execution and recovery](docs/goal-execution.md) · [PyPI release preparation](docs/publishing.md)
 
 ---
 

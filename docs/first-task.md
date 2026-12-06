@@ -53,6 +53,8 @@ pipx install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence
 ouragentteams --version
 ```
 
+安装后希望全程用页面？运行 `ouragentteams web`，按 [图形工作台指南](web-workbench.md) 完成后续步骤。下文保留 CLI 操作方式。
+
 ## 2. 准备本机模型
 
 先安装并打开 [Ollama](https://ollama.com/download)，然后执行：

@@ -1,0 +1,141 @@
+{
+  "date": "2026-12-06",
+  "platform": "macOS arm64",
+  "python": "3.11.5",
+  "offline_tests": {
+    "passed": 180,
+    "elapsed_seconds": 14.2
+  },
+  "local_only": true,
+  "real_models": [
+    "qwen3.5:4b",
+    "gemma4:e2b"
+  ],
+  "browser_acceptance": {
+    "session": "sess_20261206_220357_abe486",
+    "paused_calls": 11,
+    "delivered_calls": 15,
+    "state": "delivered",
+    "artifact_sha256": "92d6b0487c079e74cedcecfd02cbf9945de3937eccee35e5a1477f236b46121b",
+    "artifact_unchanged_after_resume": true,
+    "diagnostics": "Both registered models generated real responses",
+    "viewport_widths": [
+      1280,
+      443
+    ]
+  },
+  "installed_wheel_acceptance": {
+    "setup": {
+      "checks": [
+        {
+          "model": "qwen3.5:4b",
+          "status": "ok",
+          "inference_measured": true,
+          "hint": "Requested checks passed; task quality not measured",
+          "roles": [
+            "leader",
+            "worker",
+            "eval-author/judge eligible"
+          ]
+        }
+      ],
+      "environment": {
+        "python": "3.11.5",
+        "platform": "Darwin",
+        "architecture": "arm64",
+        "home": "/private/tmp/oat-web-qualification/home",
+        "ollama_cli": true,
+        "storage_writable": true
+      },
+      "session": "sess_20261206_221804_3e53d7",
+      "workspace": "/private/tmp/oat-web-qualification/home/data/onboarding/runs/ad0fbb9b2e6d",
+      "fingerprint": "14e02d61c41cd2dd1a21deb4",
+      "status": "ready",
+      "reason": "",
+      "artifact": {
+        "path": "/private/tmp/oat-web-qualification/home/data/onboarding/runs/ad0fbb9b2e6d/release.md",
+        "digest": "f9e14650c10b51e9f1e9d2fd",
+        "bytes": 67
+      },
+      "calls": 11
+    },
+    "session": "sess_20261206_221920_eb1997",
+    "project": "web-acceptance",
+    "paused_calls": 3,
+    "delivered_calls": 13,
+    "state": "delivered",
+    "verdict": [
+      {
+        "round": 1,
+        "checks": [
+          {
+            "kind": "contains",
+            "value": "abc123",
+            "passed": true
+          },
+          {
+            "kind": "contains",
+            "value": "def456",
+            "passed": true
+          },
+          {
+            "kind": "max_lines",
+            "value": 6,
+            "passed": true
+          }
+        ],
+        "artifact": {
+          "path": "/private/tmp/oat-web-qualification/home/data/workspaces/first-task-930e2eab/release.md",
+          "digest": "0de45439dae68b4e65872925",
+          "bytes": 92
+        },
+        "model_assessment": {
+          "passed": true,
+          "unmet": [],
+          "evidence": [
+            "- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。",
+            "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。"
+          ],
+          "question": "",
+          "criteria": {
+            "c0": "草稿保留 abc123 和 def456 两个提交号。",
+            "c1": "仅依据 facts.txt 的两条事实写中文发布说明。"
+          },
+          "results": {
+            "c0": {
+              "passed": true,
+              "evidence": "- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。"
+            },
+            "c1": {
+              "passed": true,
+              "evidence": "abc123: 修复预算重复预留。\ndef456: 新增项目偏好隔离。"
+            }
+          }
+        },
+        "passed": true,
+        "unmet": [],
+        "question": "",
+        "output_digest": "0de45439dae68b4e65872925",
+        "draft": "release.md"
+      }
+    ],
+    "artifact": {
+      "path": "/private/tmp/oat-web-qualification/home/data/workspaces/first-task-930e2eab/release.md",
+      "digest": "0de45439dae68b4e65872925",
+      "bytes": 92,
+      "content": "## Release Notes\n- abc123: 修复预算重复预留。\n- def456: 新增项目偏好隔离。",
+      "verified": true
+    },
+    "artifact_sha256": "b99b3ec10d62b6211516938ebe4292f48bfc556f8a318ad850dbf5b4b13dd6c8",
+    "repeat_no_new_calls": true
+  },
+  "packages": {
+    "ouragentteams-0.3.0-py3-none-any.whl": "a76d118a29ba75dc754179ba8cdd9532ac217bece43cc59eb5ff1d2b779c18d4",
+    "ouragentteams-0.3.0.tar.gz": "d713a90ff96656f3d8e6187ef91e296ace37ad434b97db7cb718b83363bf676c"
+  },
+  "limits": [
+    "Required clarification was explicitly configured; autonomous clarification quality was not measured.",
+    "Paid cloud API and real model execution on Windows/Linux were not measured.",
+    "Local Docker daemon unavailable; container validation is delegated to commit CI."
+  ]
+}

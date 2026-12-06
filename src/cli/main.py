@@ -175,6 +175,18 @@ async def _progress_callback(event: str, data: dict[str, Any]) -> None:
         console.print(f"  [bold]Leader switched to [cyan]{data.get('new_model', '?')}[/cyan][/bold]")
 
 
+@app.command("web")
+def web(port: int = typer.Option(8765, min=0, max=65535),
+        open_browser: bool = typer.Option(True, "--open/--no-open")):
+    """Open the local browser workbench (loopback only)."""
+    from src.web.server import serve
+    try:
+        serve(port=port, open_browser=open_browser)
+    except (ValueError, OSError):
+        typer.echo("工作台无法启动：检查端口是否被占用、是否已启动同一数据目录，以及目录权限。可用 --port 0 自动选择端口。")
+        raise typer.Exit(1)
+
+
 # ── Core commands ────────────────────────────────────────
 
 @app.command("chat")

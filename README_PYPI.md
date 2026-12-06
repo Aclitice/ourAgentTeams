@@ -15,10 +15,12 @@ The 0.3.0 release is prepared but has not yet been uploaded to PyPI. Install the
 
 ```sh
 pipx install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"
-ouragentteams init
+ouragentteams web
 ```
 
 Alternatively, use `python -m pip install "git+https://github.com/Aclitice/ourAgentTeams.git@feature/evidence-driven-team"` in a virtual environment. After the release is uploaded, new installations can use `pipx install "ouragentteams>=0.3.0"`.
+The local Web workbench provides setup, model/team configuration, goals, progress, clarification, recovery and verified artifacts. It shares the CLI engine and binds only to loopback. Prefer the terminal? Run `ouragentteams init`.
+
 `init` discovers local services, recommends a small starting team, verifies generation,
 and runs a real file task with acceptance checks. It prints the file path only after
 verified delivery. Repeat `init` to continue interrupted setup; use `--recheck` for an

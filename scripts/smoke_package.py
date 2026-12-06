@@ -2,6 +2,9 @@
 import json
 import os
 import socket
+import re
+import time
+import urllib.request
 from pathlib import Path
 import subprocess
 import sys
@@ -42,7 +45,33 @@ def main():
         assert not (root / "home/data/onboarding/state.json").exists()  # Config-only is never readiness.
         check = run([python,"-m","pip","check"])
         assert check.returncode == 0, check.stdout
-        print("Installed CLI, configuration, negative diagnosis and dependencies verified on", sys.platform)
+        # Verify packaged assets and the installed HTTP server on every CI OS.
+        web_log = root / "web.log"
+        with web_log.open("w", encoding="utf-8") as output:
+            server = subprocess.Popen([str(cli), "web", "--port", "0", "--no-open"], cwd=root, env=env,
+                                      stdout=output, stderr=subprocess.STDOUT)
+        try:
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                match = re.search(r"(http://127\.0\.0\.1:\d+)/#token=([\w-]+)", web_log.read_text(encoding="utf-8"))
+                if match:
+                    break
+                if server.poll() is not None:
+                    raise RuntimeError(web_log.read_text(encoding="utf-8"))
+                time.sleep(.1)
+            else:
+                raise RuntimeError("Installed Web server did not start")
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            request = urllib.request.Request(match[1] + "/api/state", headers={"Authorization": "Bearer " + match[2]})
+            with opener.open(request, timeout=10) as response:
+                assert json.load(response)["config"]["leader"] == "ci-model"
+            for asset in ["/", "/app.js", "/style.css"]:
+                with opener.open(match[1] + asset, timeout=10) as response:
+                    assert response.status == 200 and response.read()
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+        print("Installed CLI, Web assets/API, negative diagnosis and dependencies verified on", sys.platform)
 
 
 if __name__ == "__main__":
