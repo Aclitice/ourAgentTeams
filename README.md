@@ -102,7 +102,7 @@ MODEL/URL above are placeholders. [Complete commands and role examples](docs/fir
 
 ## Validation and limits
 
-180 offline regression tests pass. Linux/macOS/Windows isolated installation and container CI pass. Local Ollama with qwen3.5:4b has completed initialization, real file delivery, and interruption recovery. Real model tasks on Windows/Linux and paid cloud APIs have not been individually verified.
+181 offline regression tests pass. Linux/macOS/Windows isolated installation and container CI pass. Local Ollama with qwen3.5:4b has completed initialization, real file delivery, and interruption recovery. Real model tasks on Windows/Linux and paid cloud APIs have not been individually verified.
 
 This is a beta: connectivity is not a guarantee of task quality. Setup samples do not publish capability scores. Routing evidence is scoped to project, operation, and deployment version; writes still require tool authorization and any published quality gates.
 

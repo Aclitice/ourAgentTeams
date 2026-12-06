@@ -51,7 +51,7 @@ def main():
             server = subprocess.Popen([str(cli), "web", "--port", "0", "--no-open"], cwd=root, env=env,
                                       stdout=output, stderr=subprocess.STDOUT)
         try:
-            deadline = time.monotonic() + 20
+            deadline = time.monotonic() + 45
             while time.monotonic() < deadline:
                 match = re.search(r"(http://127\.0\.0\.1:\d+)/#token=([\w-]+)", web_log.read_text(encoding="utf-8"))
                 if match:
@@ -60,7 +60,8 @@ def main():
                     raise RuntimeError(web_log.read_text(encoding="utf-8"))
                 time.sleep(.1)
             else:
-                raise RuntimeError("Installed Web server did not start")
+                log = re.sub(r"#token=[\w-]+", "#token=[redacted]", web_log.read_text(encoding="utf-8"))
+                raise RuntimeError("Installed Web server did not start within 45s: " + log)
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
             request = urllib.request.Request(match[1] + "/api/state", headers={"Authorization": "Bearer " + match[2]})
             with opener.open(request, timeout=10) as response:

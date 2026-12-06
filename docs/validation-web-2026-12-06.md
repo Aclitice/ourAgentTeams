@@ -4,7 +4,7 @@
 
 ## 离线和安装检查
 
-- 180 项回归测试通过，14.20 秒。新增 8 项 Web 测试覆盖 HTTP 鉴权与来源、参数验证、澄清输入、项目范围、模型版本、操作互斥、初始化失败、凭据不落盘、文件篡改和调用中暂停恢复。
+- 181 项回归测试通过，12.50 秒。新增 9 项 Web 测试覆盖 HTTP 鉴权与来源、参数验证、澄清输入、项目范围、模型版本、操作互斥、初始化失败、凭据不落盘、文件篡改和调用中暂停恢复。
 - wheel 与源码包通过 `twine check --strict`；本机全新虚拟环境完成安装、依赖检查、CLI、Web 静态文件与认证 API 检查。
 - `scripts/smoke_package.py` 已扩展现有 Linux/macOS/Windows 安装 CI，包含已安装 Web 服务启动与资源检查。新提交的 CI 结果以 GitHub Actions 为准。
 - 本机 Docker daemon 不可用，未声称完成本机容器验收；现有容器 CI 执行构建及 `eval --help`。
@@ -41,3 +41,7 @@ python scripts/acceptance_web.py --python /path/to/fresh/venv/bin/python --outpu
 ## GitHub 网络排查
 
 本次发现网络存在间歇性 TLS/连接失败；获准联网后，通过 IPv4 与 HTTP/1.1 成功重新拉取功能分支。没有关闭 TLS 校验、改动系统代理或 DNS。代码提交后继续用同一传输方式推送，并独立核对远端提交；最终推送与 CI 状态见交付记录。
+
+## macOS CI 启动修正
+
+首次 Web 提交 f851a7d 的容器、Linux/Windows 安装和回归测试通过；macOS 安装检查未在 20 秒内读到启动地址。日志不足以确定唯一原因。固定回环服务不需要 HTTPServer 默认的反向 DNS 查询，现已移除该依赖，并用禁止 getfqdn 的测试固定行为。安装检查的启动窗口调整为 45 秒，超时附带脱敏日志，以便区分慢启动与真正的启动失败。修改后本机 181 项回归通过；真实任务编排代码未改变。

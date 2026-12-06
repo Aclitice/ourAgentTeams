@@ -181,3 +181,17 @@ def test_pause_cancels_inflight_provider_and_resume_keeps_call_budget(web):
         assert after['goal']['calls']==2 and after['goal']['max_calls']==3
     finally:
         release.set();provider.shutdown();provider.server_close();thread.join(timeout=5)
+
+
+def test_loopback_startup_does_not_wait_for_reverse_dns(monkeypatch):
+    import socket
+    from src.web.server import Workbench
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Loopback Web startup must not query reverse DNS")
+    monkeypatch.setattr(socket, 'getfqdn', forbidden)
+    server = Workbench(0)
+    try:
+        assert server.server_name == '127.0.0.1'
+        assert server.server_port > 0
+    finally:
+        server.server_close()

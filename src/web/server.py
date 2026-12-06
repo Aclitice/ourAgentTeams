@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from socketserver import TCPServer
 from urllib.parse import urlsplit
 import uuid
 
@@ -141,6 +142,12 @@ class Workbench(ThreadingHTTPServer):
         super().__init__(('127.0.0.1',port),Handler)
         self.origin=f'http://127.0.0.1:{self.server_port}'
         self.jobs.recover()
+
+    def server_bind(self):
+        # HTTPServer normally reverse-resolves the bind address. The fixed local
+        # interface needs no DNS and must start even when host DNS is unavailable.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def view(self):
         from src.cli.setup_flow import read_state

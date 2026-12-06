@@ -101,7 +101,7 @@ ouragentteams doctor
 
 ## 目前验证到哪里
 
-180 项离线回归通过；Linux/macOS/Windows 独立安装与容器 CI 已通过。本机 Ollama + qwen3.5:4b 已验证初始化、真实文件交付和中断恢复。Windows/Linux 的真实模型任务、付费云 API 尚未逐一实测。
+181 项离线回归通过；Linux/macOS/Windows 独立安装与容器 CI 已通过。本机 Ollama + qwen3.5:4b 已验证初始化、真实文件交付和中断恢复。Windows/Linux 的真实模型任务、付费云 API 尚未逐一实测。
 
 这是 Beta：连接成功不代表任意任务都可靠。单次示例验证不会发布模型能力分数；路由证据按项目、操作、部署版本区分，写入仍受工具授权和已发布质量门槛约束。
 

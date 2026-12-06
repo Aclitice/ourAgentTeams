@@ -3,8 +3,8 @@
   "platform": "macOS arm64",
   "python": "3.11.5",
   "offline_tests": {
-    "passed": 180,
-    "elapsed_seconds": 14.2
+    "passed": 181,
+    "elapsed_seconds": 12.5
   },
   "local_only": true,
   "real_models": [
@@ -137,5 +137,10 @@
     "Required clarification was explicitly configured; autonomous clarification quality was not measured.",
     "Paid cloud API and real model execution on Windows/Linux were not measured.",
     "Local Docker daemon unavailable; container validation is delegated to commit CI."
-  ]
+  ],
+  "startup_fix_packages": {
+    "ouragentteams-0.3.0-py3-none-any.whl": "b6d2b1e0b0fe050d77c84e80a8f3c069ed992792bd7cdbd172bfd2d891984f5b",
+    "ouragentteams-0.3.0.tar.gz": "4c9ed32a50bd74c3d316a93577169c8bbbbf8b746d088d825c434ef6e085af0a"
+  },
+  "startup_fix": "Removed reverse DNS for fixed loopback bind; direct startup regression test and fresh installation smoke."
 }
