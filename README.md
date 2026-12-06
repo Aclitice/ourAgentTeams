@@ -21,7 +21,7 @@ The orchestration runs on your machine. The **leader**, workers and evaluation r
 
 - **Software & writing** — specs, refactors, docs, API design, boilerplate in chunks the system merges for you  
 - **Research-style tasks** — breakdowns, comparisons, structured reports (with optional retrieval from past runs)  
-- **Day-to-day questions** — interactive **Single** mode routes each message to a configured model; **Team** mode is for bigger jobs you want planned and executed step-by-step  
+- **Day-to-day questions** — interactive **Single** mode routes each message to a configured model; **Team** mode is for bigger jobs you want planned and executed step-by-step
 - **Cost-aware workflows** — mix **free local** models with **paid APIs** only where it matters; budget caps in config
 
 ---
